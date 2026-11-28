@@ -1,4 +1,4 @@
-﻿using Core.Config;
+using Core.Config;
 using Core.Generators.GitHub;
 using Core.Helpers;
 using Core.Models.GitHub;
@@ -58,7 +58,6 @@ public class IssuesTests : GitHubE2ETestBase
 
         var patchRequest = IssueGenerator.WithTitleBodyLabels("E2E patch target", "E2E patch target body", _issueLabels);
 
-        // OB §19 patchable content subset is title/body/labels with no state — CreateIssueModelRequest models exactly that wire shape
         var patched = await Patch<CreateIssueModelRequest, IssueModelResponse>(
             GitHubEndpoints.RepoIssueById, patchRequest, IssueParams(created.Number));
         patched.ShouldHaveStatusCode(HttpStatusCode.OK);

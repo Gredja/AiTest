@@ -65,7 +65,7 @@ All changes: plan → approval → changes → report. After a commit — review
 ### Comments
 - By default: no comments. The code speaks for itself.
 - A comment is a last resort: first refactor for clarity; a comment only if the code can no longer be refactored and is still unclear (`Rules/comments.md`).
-- Exceptions: regex explanations, TODO (only in dev, remove before merge), non-obvious WHY
+- Exceptions: regex explanations, TODO (only in dev, remove before merge), non-obvious WHY, dated live-dump proof comments in Page classes (mandated by localization-testing.md L-LOC-1)
 
 ### Config
 - Base URL and endpoints live in `Core/Config/JsonPlaceholderEndpoints.cs`, `Core/Config/GitHubEndpoints.cs`. Never hardcode them in tests.
