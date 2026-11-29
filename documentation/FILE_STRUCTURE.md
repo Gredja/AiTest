@@ -32,11 +32,11 @@ Gredja/
 ├── .mimocode/
 │   ├── .gitignore
 │   ├── mimocode.jsonc
-│   ├── hooks/
-│   │   └── safety-commit.ts
+│   ├── hooks/                    # not tracked
+│   │   └── safety-commit.ts       # not tracked
 │   ├── node_modules/             # not tracked
-│   ├── package.json
-│   ├── package-lock.json
+│   ├── package.json              # not tracked
+│   ├── package-lock.json         # not tracked
 │   ├── reviews/                  # not tracked
 │   ├── plans/                    # not tracked
 │   ├── scripts/
@@ -243,7 +243,7 @@ Core/
 Api/
 ├── Api.csproj
 ├── AllureGlobalSetup.cs
-├── AssemblyInfo.cs               # [assembly: Parallelizable(Fixtures)] + LevelOfParallelism(1)
+├── AssemblyInfo.cs               # [assembly: Parallelizable(Fixtures)] — parallelism knob lives in .runsettings
 ├── CoreHelpers/
 │   └── Tests/                     # AssertHelper unit tests (offline, no live API, Category=Core)
 │       ├── AssertHelperErrorTests.cs
@@ -387,7 +387,7 @@ AllureAdapter/
 E2E/
 ├── E2E.csproj
 ├── AllureGlobalSetup.cs
-├── AssemblyInfo.cs               # [assembly: Parallelizable(Fixtures)] + LevelOfParallelism(1)
+├── AssemblyInfo.cs               # [assembly: Parallelizable(Fixtures)] — parallelism knob lives in .runsettings
 ├── GitHub/
 │   └── Tests/
 │       ├── Support/
@@ -416,6 +416,7 @@ Ui/
 ├── Helpers/                      # project-level helpers shared by both site trees (Helper suffix rule)
 │   ├── ArtifactNamingHelper.cs
 │   ├── GitHubStateLabels.cs        # visible "Open"/"Closed" UI labels (constants holder)
+│   ├── GitHubUiLabels.cs           # github-site UI label constants (constants holder)
 │   ├── HtmlLocaleReaderHelper.cs
 │   ├── MoodledemoHttpHelper.cs
 │   ├── PageLocaleReaderHelper.cs

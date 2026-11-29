@@ -125,7 +125,7 @@ L1 is a **smoke** — it runs first, catches a broken site per language in secon
 | Project helpers | `Ui/Helpers/` | `MoodledemoHttpHelper`, `SiteNavigationHelper`, `TextPatternsHelper`, `HtmlLocaleReaderHelper`, `PageLocaleReaderHelper`, `TitleScriptAssertHelper` |
 | Support (base, fixtures) | `Ui/moodledemo/Tests/Support/` | `MoodledemoTestBase`, `MoodledemoBrowser`, `MoodledemoFixtures`, `ScenarioCodes`, expectation records |
 | Tests | `Ui/moodledemo/Tests/` | `L1SmokeTests` (L1), `*UiTests.cs` (L2/L3) |
-| Config | `Core/Config/MoodledemoEndpoints.cs` | Base URL, `/lang` paths (no per-language constants — the fixture owns the language set) |
+| Config | `Core/Config/MoodledemoEndpoints.cs` | Base URL, page paths (`/`, `/login/index.php`, `/calendar/view.php`, …), `lang` query key, title marker (no per-language constants — the fixture owns the language set) |
 | Rules | `Rules/localization-testing.md` | This file |
 
 ## Naming

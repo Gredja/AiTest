@@ -5,6 +5,7 @@
 ```
 Ui/
 ├── Ui.csproj                     # Microsoft.Playwright + NUnit, refs Core + AllureAdapter
+├── AllureGlobalSetup.cs          # [SetUpFixture] → AllureSkippedTestWriterHelper
 ├── AssemblyInfo.cs               # Parallelizable(None) — sequential: fixtures share one storageState
 ├── TestReportSetup.cs            # [SetUpFixture] — duplicated per test assembly (P2.3)
 ├── Helpers/                      # project-level helpers (Helper suffix): RetryHelper, PageUrlHelper, TabCountParserHelper, UiTimeout + moodledemo utilities

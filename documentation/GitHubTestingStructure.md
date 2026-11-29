@@ -9,7 +9,7 @@
 
 | # | Area | What we test | Status |
 |---|------|-------------|--------|
-| 1 | **Repositories & Users** | GET /repos, GET /user/repos, GET /users/{username}, GET /users/{username}/repos — status, fields, pagination | Done |
+| 1 | **Repositories & Users** | GET /repos/{owner}/{repo}, GET /user/repos, GET /users/{username}, GET /users/{username}/repos — status, fields, pagination (bare `GET /repos` does not exist — see OB §1a; collection surface is `GET /repositories`) | Done |
 | 2 | **Issues & Comments** | GET /repos/{owner}/{repo}/issues, /issues/{number}, /issues/{number}/comments — status, fields, pagination, state filter | Done |
 | 3 | **Pull Requests** | GET /repos/{owner}/{repo}/pulls — status, fields, pagination, state filter | Done |
 | 4 | **Branches** | GET /repos/{owner}/{repo}/branches — status, fields, pagination | Done |
@@ -106,7 +106,7 @@ The reserved `E2E-N` prefixes in `[Description]` (`Rules/test-practices.md` → 
 
 Rule: `Rules/test-practices.md` Step 4 — ≥5 active negatives per endpoint; mock-API exception + ceiling rule apply when distinct useful failure modes are exhausted (live probes 2026-11-02).
 
-**Coverage (2026-11-06 — `IssuesTests` E2E batch; counters measured on the working tree): 52 / 52 fixtures accounted for — 35 at floor + 17 with a documented ceiling; 235 active negatives of 507 GitHub tests.**
+**Coverage (2026-11-29 recount — counters measured on the working tree): 52 / 52 fixtures accounted for — 35 at floor + 17 with a documented ceiling; 235 active negatives of 495 GitHub API tests (Api-only, matches the §1 total).**
 
 ### Fixtures at floor (35)
 
@@ -161,4 +161,4 @@ Auth failures are one uniform middleware: `AuthNegativeTests` clusters invalid /
 
 ### JsonPlaceholder
 
-Ceilings live in `JsonPlaceholderTestPlan.md` → Negative Floor Status (closed 2026-10-02: mock-API exception for GetAll ×6, filter rationale ×7).
+Ceilings live in `JsonPlaceholderTestPlan.md` → Negative Floor Status (closed 2026-10-02: mock-API exception for GetAll ×5, filter rationale ×7).

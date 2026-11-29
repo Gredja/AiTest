@@ -4,6 +4,8 @@
 # The external demo occasionally serves degraded responses (connection drops, HTTP 200
 # with a foreign page) — each page fetch retries until a real site page is seen.
 param(
+    # Duplicated from MoodledemoEndpoints.BaseUrl on purpose — the script must run
+    # standalone without building the solution (cross-language constant, audit S6)
     [string]$BaseUrl = 'https://school.moodledemo.net',
     [string]$OutFile = ''
 )
