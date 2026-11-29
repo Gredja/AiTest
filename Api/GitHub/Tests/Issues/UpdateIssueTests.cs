@@ -169,7 +169,7 @@ public class UpdateIssueTests : GitHubTestBase
             new Dictionary<string, object?> { [JsonFields.Labels] = null },
             IssueParams(ExistingIssueNumber));
 
-        response.ShouldHaveStatusCode(HttpStatusCode.UnprocessableEntity);
+        response.ShouldHaveError(HttpStatusCode.UnprocessableEntity, GitHubErrors.LabelsNull);
     }
 
     [Test]

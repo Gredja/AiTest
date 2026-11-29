@@ -48,7 +48,7 @@ public class SearchRepositoriesTests : GitHubTestBase
         var response = await Get<SearchModelResponse<RepositoryModelResponse>>(
             GitHubEndpoints.SearchRepositories);
 
-        response.ShouldHaveStatusCode(HttpStatusCode.UnprocessableEntity);
+        response.ShouldHaveError(HttpStatusCode.UnprocessableEntity, GitHubErrors.ValidationFailed);
     }
 
     [Test]
@@ -99,7 +99,7 @@ public class SearchRepositoriesTests : GitHubTestBase
         var response = await Get<SearchModelResponse<RepositoryModelResponse>>(
             GitHubEndpoints.SearchRepositories, SearchQueryParam(GarbageQualifierQuery));
 
-        response.ShouldHaveStatusCode(HttpStatusCode.UnprocessableEntity);
+        response.ShouldHaveError(HttpStatusCode.UnprocessableEntity, GitHubErrors.ValidationFailed);
     }
 
     [Test]
@@ -111,7 +111,7 @@ public class SearchRepositoriesTests : GitHubTestBase
             GitHubEndpoints.SearchRepositories,
             SearchQueryParam(new string('a', GitHubEndpoints.SearchQueryMaxLength + 1)));
 
-        response.ShouldHaveStatusCode(HttpStatusCode.UnprocessableEntity);
+        response.ShouldHaveError(HttpStatusCode.UnprocessableEntity, GitHubErrors.ValidationFailed);
     }
 
     [Test]
@@ -122,7 +122,7 @@ public class SearchRepositoriesTests : GitHubTestBase
         var response = await Get<SearchModelResponse<RepositoryModelResponse>>(
             GitHubEndpoints.SearchRepositories, SearchQueryParam(LogicalOperatorsOnlyQuery));
 
-        response.ShouldHaveStatusCode(HttpStatusCode.UnprocessableEntity);
+        response.ShouldHaveError(HttpStatusCode.UnprocessableEntity, GitHubErrors.ValidationFailed);
     }
 
     [Test]

@@ -73,6 +73,22 @@ public abstract class GitHubTestBase : GitHubRequestHelper
         }
     }
 
+    // A leftover accepted membership (invites can be accepted outside the suite) flips the
+    // create-invitation status from 201 to 204 — remove it before the run (OB §28b ceiling)
+    protected async Task RemoveAcceptedCollaboratorAsync()
+    {
+        var collaborators = await Get<List<CollaboratorModelResponse>>(
+            GitHubEndpoints.RepoCollaborators, TestRepoParam());
+        collaborators.ShouldHaveStatusCode(HttpStatusCode.OK);
+
+        if (collaborators.Data!.Any(user => user.Login == TestConfig.GitHubCollaboratorUser))
+        {
+            var removed = await Delete<object>(GitHubEndpoints.RepoCollaboratorByUsername,
+                [.. TestRepoParam(), .. GitHubParamHelper.UsernameParam(TestConfig.GitHubCollaboratorUser)]);
+            removed.ShouldHaveStatusCode(HttpStatusCode.NoContent);
+        }
+    }
+
     protected Task CleanupReleaseAsync(long? releaseId) => _cleanup.CleanupReleaseAsync(releaseId);
 
     protected Task CleanupGitRefAsync(string refPath) => _cleanup.CleanupGitRefAsync(refPath);

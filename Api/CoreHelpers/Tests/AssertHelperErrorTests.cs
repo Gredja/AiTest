@@ -1,5 +1,6 @@
 using System.Net;
 using Core.Helpers;
+using Core.Models.Generic;
 using FluentAssertions;
 using RestSharp;
 
@@ -10,7 +11,7 @@ namespace Api.CoreHelpers;
 [Category("Core")]
 public class AssertHelperErrorTests
 {
-    private const string NotFoundBody = """{"message":"Not Found"}""";
+    private const string NotFoundBody = "{\"" + JsonFields.Message + "\":\"Not Found\"}";
 
     [Test]
     [Category("Regression")]

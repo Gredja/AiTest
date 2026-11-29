@@ -885,10 +885,9 @@ byte-for-byte (blob sha matches `sha1` of the raw string, not of any decoded for
 - Missing `q` → 422, body has `message` (string: "Validation Failed"), `errors` (array:
   resource "Search", field "q", code "missing")
 - Empty / whitespace-only `q` → 422, same `code: "missing"` payload
-- Garbage qualifier (`q=repo:`) → 422, `errors[0].code` = "invalid",
-  message (string: "The listed users and repositories cannot be searched either because the resources do not exist or you do not have permission to view them.")
-- `q` longer than 256 chars → 422, message (string: "The search is longer than 256 characters.")
-- Logical operators without terms (`q=AND`) → 422, message (string: "The search contains only logical operators (AND / OR / NOT) without any search terms. Logical operators only apply to text, not to qualifiers.")
+- Garbage qualifier (`q=repo:`) → 422, `message` (string: "Validation Failed"), `errors[0].message` (string: "The listed users and repositories cannot be searched either because the resources do not exist or you do not have permission to view them.") (probe 2026-11-27)
+- `q` longer than 256 chars → 422, `message` (string: "Validation Failed"), `errors[0].message` (string: "The search is longer than 256 characters.") (probe 2026-11-27)
+- Logical operators without terms (`q=AND`) → 422, `message` (string: "Validation Failed"), `errors[0].message` (string: "The search contains only logical operators (AND / OR / NOT) without any search terms. Logical operators only apply to text, not to qualifiers.") (probe 2026-11-27)
 - Invalid token → 401, body has `message` (string: "Bad credentials")
 - No auth header → 200 OK (public search, 60 req/h unauthenticated)
 - Invalid `sort` / `per_page` → 200 OK, silently ignored
@@ -902,9 +901,9 @@ byte-for-byte (blob sha matches `sha1` of the raw string, not of any decoded for
 
 **Negative (probed 2026-11-02):**
 - Missing / empty `q` → 422, `errors[0]`: resource "Search", field "q", code "missing"
-- Garbage qualifier (`q=repo:`) → 422, message (string: "The listed users and repositories cannot be searched either because the resources do not exist or you do not have permission to view them.")
-- `q` longer than 256 chars → 422, message (string: "The search is longer than 256 characters.")
-- Logical operators without terms (`q=AND`) → 422, message (string: "The search contains only logical operators (AND / OR / NOT) without any search terms. Logical operators only apply to text, not to qualifiers.")
+- Garbage qualifier (`q=repo:`) → 422, `message` (string: "Validation Failed"), `errors[0].message` (string: "The listed users and repositories cannot be searched either because the resources do not exist or you do not have permission to view them.") (probe 2026-11-27)
+- `q` longer than 256 chars → 422, `message` (string: "Validation Failed"), `errors[0].message` (string: "The search is longer than 256 characters.") (probe 2026-11-27)
+- Logical operators without terms (`q=AND`) → 422, `message` (string: "Validation Failed"), `errors[0].message` (string: "The search contains only logical operators (AND / OR / NOT) without any search terms. Logical operators only apply to text, not to qualifiers.") (probe 2026-11-27)
 - Invalid token → 401, body has `message` (string: "Bad credentials")
 - No auth header → 200 OK (public search)
 - Floor status: 5 active negatives — **≥5 floor met**
@@ -917,9 +916,9 @@ byte-for-byte (blob sha matches `sha1` of the raw string, not of any decoded for
 
 **Negative (probed 2026-11-02):**
 - Missing / empty `q` → 422, `errors[0]`: resource "Search", field "q", code "missing"
-- Garbage qualifier (`q=repo:`) → 422, message (string: "None of the search qualifiers apply to this search type.")
-- `q` longer than 256 chars → 422, message (string: "The search is longer than 256 characters.")
-- Logical operators without terms (`q=AND`) → 422, message (string: "The search contains only logical operators (AND / OR / NOT) without any search terms. Logical operators only apply to text, not to qualifiers.")
+- Garbage qualifier (`q=repo:`) → 422, `message` (string: "Validation Failed"), `errors[0].message` (string: "None of the search qualifiers apply to this search type.") (probe 2026-11-27)
+- `q` longer than 256 chars → 422, `message` (string: "Validation Failed"), `errors[0].message` (string: "The search is longer than 256 characters.") (probe 2026-11-27)
+- Logical operators without terms (`q=AND`) → 422, `message` (string: "Validation Failed"), `errors[0].message` (string: "The search contains only logical operators (AND / OR / NOT) without any search terms. Logical operators only apply to text, not to qualifiers.") (probe 2026-11-27)
 - Invalid token → 401, body has `message` (string: "Bad credentials")
 - No auth header → 200 OK (public search)
 - Floor status: 5 active negatives — **≥5 floor met**

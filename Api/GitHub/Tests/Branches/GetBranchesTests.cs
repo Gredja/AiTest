@@ -1,4 +1,4 @@
-﻿using Core.Models.GitHub;
+using Core.Models.GitHub;
 using Core.Config;
 using Core.Helpers;
 using Core.Helpers.GitHub;
@@ -16,7 +16,7 @@ public class GetBranchesTests : GitHubTestBase
 {
     [Test]
     [Category("HealthCheck")]
-    [Description("4.1 GET /repos/{owner}/{repo}/branches returns 200 OK")]
+    [Description("10.1 GET /repos/{owner}/{repo}/branches returns 200 OK")]
     public async Task GetBranches_ReturnsOk()
     {
         var response = await Get<List<BranchModelResponse>>(GitHubEndpoints.RepoBranches,
@@ -27,7 +27,7 @@ public class GetBranchesTests : GitHubTestBase
 
     [Test]
     [Category("ContractCheck")]
-    [Description("4.2 Response matches expected contract")]
+    [Description("10.2 Response matches expected contract")]
     public async Task GetBranches_ResponseMatchesContract()
     {
         var response = await Get<List<BranchModelResponse>>(GitHubEndpoints.RepoBranches,
@@ -40,7 +40,7 @@ public class GetBranchesTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("4.3 Each branch has valid fields")]
+    [Description("10.3 Each branch has valid fields")]
     public async Task GetBranches_HasValidFields()
     {
         var response = await Get<List<BranchModelResponse>>(GitHubEndpoints.RepoBranches,
@@ -52,7 +52,7 @@ public class GetBranchesTests : GitHubTestBase
 
     [Test]
     [Category("Smoke")]
-    [Description("4.4 Content-Type is application/json")]
+    [Description("10.4 Content-Type is application/json")]
     public async Task GetBranches_ContentTypeIsJson()
     {
         var response = await Get<List<BranchModelResponse>>(GitHubEndpoints.RepoBranches,
@@ -64,7 +64,7 @@ public class GetBranchesTests : GitHubTestBase
 
     [Test]
     [Category("Smoke")]
-    [Description("4.5 Pagination works with per_page param")]
+    [Description("10.5 Pagination works with per_page param")]
     public async Task GetBranches_PaginationWorks()
     {
         var response = await Get<List<BranchModelResponse>>(GitHubEndpoints.RepoBranches,
@@ -76,7 +76,7 @@ public class GetBranchesTests : GitHubTestBase
 
     [Test]
     [Category("Performance")]
-    [Description("4.6 Response time < 5 seconds")]
+    [Description("10.6 Response time < 5 seconds")]
     public async Task GetBranches_ResponseTimeIsAcceptable()
     {
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -89,7 +89,7 @@ public class GetBranchesTests : GitHubTestBase
 
     [Test]
     [Category("Smoke")]
-    [Description("4.7 Pagination with per_page=1 returns at most 1 branch")]
+    [Description("10.7 Pagination with per_page=1 returns at most 1 branch")]
     public async Task GetBranches_PaginationPerOne()
     {
         var response = await Get<List<BranchModelResponse>>(GitHubEndpoints.RepoBranches,
@@ -101,7 +101,7 @@ public class GetBranchesTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("4.8 All branch names are unique")]
+    [Description("10.8 All branch names are unique")]
     public async Task GetBranches_AllNamesAreUnique()
     {
         var response = await Get<List<BranchModelResponse>>(GitHubEndpoints.RepoBranches,
@@ -114,7 +114,7 @@ public class GetBranchesTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("4.9 Each branch commit SHA is 40 hex chars")]
+    [Description("10.9 Each branch commit SHA is 40 hex chars")]
     public async Task GetBranches_EachCommitShaIsValid()
     {
         var response = await Get<List<BranchModelResponse>>(GitHubEndpoints.RepoBranches,
@@ -127,7 +127,7 @@ public class GetBranchesTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("4.10 Non-existent repo returns 404")]
+    [Description("10.10 Non-existent repo returns 404")]
     public async Task GetBranches_NonExistentRepo_ReturnsNotFound()
     {
         var response = await Get<List<BranchModelResponse>>(GitHubEndpoints.RepoBranches,
@@ -138,7 +138,7 @@ public class GetBranchesTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("4.11 Non-existent branch returns 404")]
+    [Description("10.11 Non-existent branch returns 404")]
     public async Task GetBranches_NonExistentBranch_ReturnsNotFound()
     {
         var response = await Get<List<BranchModelResponse>>(GitHubEndpoints.RepoBranchByName,
@@ -149,7 +149,7 @@ public class GetBranchesTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("4.12 Invalid token returns 401")]
+    [Description("10.12 Invalid token returns 401")]
     public async Task GetBranches_InvalidToken_ReturnsUnauthorized()
     {
         var response = await ExecuteWithAuthorization(
@@ -160,7 +160,7 @@ public class GetBranchesTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("4.13 Non-existent owner returns 404")]
+    [Description("10.13 Non-existent owner returns 404")]
     public async Task GetBranches_NonExistentOwner_ReturnsNotFound()
     {
         var response = await Get<List<BranchModelResponse>>(GitHubEndpoints.RepoBranches,

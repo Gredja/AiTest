@@ -55,7 +55,7 @@ public class GetCommitsTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("15a.4 html_url starts with https://github.com/")]
+    [Description("15a.4 html_url starts with the web base URL")]
     public async Task GetCommits_HtmlUrlHasGitHubPrefix()
     {
         var response = await Get<List<CommitModelResponse>>(GitHubEndpoints.RepoCommits,

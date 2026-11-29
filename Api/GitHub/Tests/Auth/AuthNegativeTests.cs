@@ -14,7 +14,7 @@ public class AuthNegativeTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("12.1 GET /user/repos with invalid token returns 401")]
+    [Description("5.8 GET /user/repos with invalid token returns 401")]
     public async Task GetUserRepos_InvalidToken_ReturnsUnauthorized()
     {
         var response = await ExecuteWithAuthorization(
@@ -25,7 +25,7 @@ public class AuthNegativeTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("12.2 GET /user/repos without Authorization header returns 401")]
+    [Description("5.9 GET /user/repos without Authorization header returns 401")]
     public async Task GetUserRepos_MissingAuthorization_ReturnsUnauthorized()
     {
         var response = await ExecuteWithAuthorization(
@@ -36,7 +36,7 @@ public class AuthNegativeTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("12.3 GET /user/repos with malformed Authorization header returns 401")]
+    [Description("5.10 GET /user/repos with malformed Authorization header returns 401")]
     public async Task GetUserRepos_MalformedAuthorization_ReturnsUnauthorized()
     {
         var response = await ExecuteWithAuthorization(
@@ -47,7 +47,7 @@ public class AuthNegativeTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("12.4 GET /repos/{owner}/{repo} with invalid token returns 401")]
+    [Description("1.13 GET /repos/{owner}/{repo} with invalid token returns 401")]
     public async Task GetRepository_InvalidToken_ReturnsUnauthorized()
     {
         var response = await ExecuteWithAuthorization(
@@ -58,7 +58,7 @@ public class AuthNegativeTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("12.5 GET /rate_limit with invalid token returns 401")]
+    [Description("16.11 GET /rate_limit with invalid token returns 401")]
     public async Task GetRateLimit_InvalidToken_ReturnsUnauthorized()
     {
         var response = await ExecuteWithAuthorization(

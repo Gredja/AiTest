@@ -21,7 +21,7 @@ public class GetPublicReposTests : GitHubTestBase
 
     [Test]
     [Category("HealthCheck")]
-    [Description("8.1 GET /repositories returns 200 OK")]
+    [Description("2.1 GET /repositories returns 200 OK")]
     public async Task GetPublicRepos_ReturnsOk()
     {
         var response = await Get<List<RepositoryModelResponse>>(GitHubEndpoints.Repositories);
@@ -31,7 +31,7 @@ public class GetPublicReposTests : GitHubTestBase
 
     [Test]
     [Category("ContractCheck")]
-    [Description("8.2 Response matches expected contract")]
+    [Description("2.2 Response matches expected contract")]
     public async Task GetPublicRepos_ResponseMatchesContract()
     {
         var response = await Get<List<RepositoryModelResponse>>(GitHubEndpoints.Repositories);
@@ -43,7 +43,7 @@ public class GetPublicReposTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("8.3 Each public repo has valid fields")]
+    [Description("2.3 Each public repo has valid fields")]
     public async Task GetPublicRepos_HasValidFields()
     {
         var response = await Get<List<RepositoryModelResponse>>(GitHubEndpoints.Repositories);
@@ -54,7 +54,7 @@ public class GetPublicReposTests : GitHubTestBase
 
     [Test]
     [Category("Smoke")]
-    [Description("8.4 Pagination with since param limits results")]
+    [Description("2.4 Pagination with since param limits results")]
     public async Task GetPublicRepos_PaginationWorks()
     {
         var response = await Get<List<RepositoryModelResponse>>(GitHubEndpoints.Repositories,
@@ -67,7 +67,7 @@ public class GetPublicReposTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("8.5 since=abc returns 422")]
+    [Description("2.5 since=abc returns 422")]
     public async Task GetPublicRepos_InvalidSince_Returns422()
     {
         var response = await Get<List<RepositoryModelResponse>>(GitHubEndpoints.Repositories,
@@ -78,7 +78,7 @@ public class GetPublicReposTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("8.6 Invalid token returns 401")]
+    [Description("2.6 Invalid token returns 401")]
     public async Task GetPublicRepos_InvalidToken_ReturnsUnauthorized()
     {
         var response = await ExecuteWithAuthorization(
@@ -89,7 +89,7 @@ public class GetPublicReposTests : GitHubTestBase
 
     [Test]
     [Category("Performance")]
-    [Description("8.7 Response time < 5 seconds")]
+    [Description("2.7 Response time < 5 seconds")]
     public async Task GetPublicRepos_ResponseTimeIsAcceptable()
     {
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -101,7 +101,7 @@ public class GetPublicReposTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("8.8 since=999999999 returns only repos with greater ids (200)")]
+    [Description("2.8 since=999999999 returns only repos with greater ids (200)")]
     public async Task GetPublicRepos_SinceBeyondAllIds_ReturnsFilteredRepos()
     {
         var response = await Get<List<RepositoryModelResponse>>(GitHubEndpoints.Repositories,
@@ -120,7 +120,7 @@ public class GetPublicReposTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("8.9 per_page=0 falls back to the default page (200)")]
+    [Description("2.9 per_page=0 falls back to the default page (200)")]
     public async Task GetPublicRepos_PerPageZero_ReturnsDefaultPage()
     {
         var response = await Get<List<RepositoryModelResponse>>(GitHubEndpoints.Repositories,
@@ -132,7 +132,7 @@ public class GetPublicReposTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("8.10 per_page=101 is capped at 100 items (200)")]
+    [Description("2.10 per_page=101 is capped at 100 items (200)")]
     public async Task GetPublicRepos_PerPageOverMax_ReturnsCappedPage()
     {
         var response = await Get<List<RepositoryModelResponse>>(GitHubEndpoints.Repositories,

@@ -36,6 +36,9 @@ public class GetLanguagesTests : GitHubTestBase
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
         response.Data.Should().NotBeNull();
 
+        // Dictionary<string,long> has no attributed properties — ShouldHaveValidContract
+        // reflection breaks on the indexer (TargetParameterCountException); round-trip
+        // equivalence IS the contract for this shape
         var roundTrip = JsonSerializer.Deserialize<Dictionary<string, long>>(
             JsonSerializer.Serialize(response.Data!));
         roundTrip.Should().BeEquivalentTo(response.Data, "language dictionary must survive a JSON round-trip");

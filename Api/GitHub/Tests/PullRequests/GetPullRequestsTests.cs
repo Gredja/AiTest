@@ -17,7 +17,7 @@ public class GetPullRequestsTests : GitHubTestBase
 
     [Test]
     [Category("HealthCheck")]
-    [Description("5.1 GET /repos/{owner}/{repo}/pulls returns 200 OK")]
+    [Description("9.1 GET /repos/{owner}/{repo}/pulls returns 200 OK")]
     public async Task GetPullRequests_ReturnsOk()
     {
         var response = await Get<List<PullRequestModelResponse>>(GitHubEndpoints.RepoPullRequests,
@@ -28,7 +28,7 @@ public class GetPullRequestsTests : GitHubTestBase
 
     [Test]
     [Category("ContractCheck")]
-    [Description("5.2 Response matches expected contract")]
+    [Description("9.2 Response matches expected contract")]
     public async Task GetPullRequests_ResponseMatchesContract()
     {
         var response = await Get<List<PullRequestModelResponse>>(GitHubEndpoints.RepoPullRequests,
@@ -42,7 +42,7 @@ public class GetPullRequestsTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("5.3 Each pull request has valid fields")]
+    [Description("9.3 Each pull request has valid fields")]
     public async Task GetPullRequests_HasValidFields()
     {
         var response = await Get<List<PullRequestModelResponse>>(GitHubEndpoints.RepoPullRequests,
@@ -54,7 +54,7 @@ public class GetPullRequestsTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("5.4 All PR IDs are unique")]
+    [Description("9.4 All PR IDs are unique")]
     public async Task GetPullRequests_AllIdsAreUnique()
     {
         var response = await Get<List<PullRequestModelResponse>>(GitHubEndpoints.RepoPullRequests,
@@ -67,7 +67,7 @@ public class GetPullRequestsTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("5.5 Each PR has valid state")]
+    [Description("9.5 Each PR has valid state")]
     public async Task GetPullRequests_EachPRHasValidState()
     {
         var response = await Get<List<PullRequestModelResponse>>(GitHubEndpoints.RepoPullRequests,
@@ -79,7 +79,7 @@ public class GetPullRequestsTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("5.6 Non-existent repo returns 404")]
+    [Description("9.6 Non-existent repo returns 404")]
     public async Task GetPullRequests_NonExistentRepo_ReturnsNotFound()
     {
         var response = await Get<List<PullRequestModelResponse>>(GitHubEndpoints.RepoPullRequests,
@@ -90,7 +90,7 @@ public class GetPullRequestsTests : GitHubTestBase
 
     [Test]
     [Category("Smoke")]
-    [Description("5.7 Content-Type is application/json")]
+    [Description("9.7 Content-Type is application/json")]
     public async Task GetPullRequests_ContentTypeIsJson()
     {
         var response = await Get<List<PullRequestModelResponse>>(GitHubEndpoints.RepoPullRequests,
@@ -102,7 +102,7 @@ public class GetPullRequestsTests : GitHubTestBase
 
     [Test]
     [Category("Smoke")]
-    [Description("5.8 Pagination works with per_page param")]
+    [Description("9.8 Pagination works with per_page param")]
     public async Task GetPullRequests_PaginationWorks()
     {
         var response = await Get<List<PullRequestModelResponse>>(GitHubEndpoints.RepoPullRequests,
@@ -114,7 +114,7 @@ public class GetPullRequestsTests : GitHubTestBase
 
     [Test]
     [Category("Performance")]
-    [Description("5.9 Response time < 5 seconds")]
+    [Description("9.9 Response time < 5 seconds")]
     public async Task GetPullRequests_ResponseTimeIsAcceptable()
     {
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -127,7 +127,7 @@ public class GetPullRequestsTests : GitHubTestBase
 
     [Test]
     [Category("Smoke")]
-    [Description("5.10 Filter by state=open returns only open pull requests")]
+    [Description("9.10 Filter by state=open returns only open pull requests")]
     public async Task GetPullRequests_FilterByStateOpen()
     {
         // GitHub list may serve a torn read while E2E creates/merges PRs concurrently
@@ -147,7 +147,7 @@ public class GetPullRequestsTests : GitHubTestBase
 
     [Test]
     [Category("Smoke")]
-    [Description("5.11 Filter by state=closed returns only closed pull requests")]
+    [Description("9.11 Filter by state=closed returns only closed pull requests")]
     public async Task GetPullRequests_FilterByStateClosed()
     {
         // Symmetric torn read: a just-reopened PR can briefly appear in ?state=closed —
@@ -167,7 +167,7 @@ public class GetPullRequestsTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("5.12 Invalid token returns 401")]
+    [Description("9.12 Invalid token returns 401")]
     public async Task GetPullRequests_InvalidToken_ReturnsUnauthorized()
     {
         var response = await ExecuteWithAuthorization(
@@ -178,7 +178,7 @@ public class GetPullRequestsTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("5.13 Non-existent owner with a real repo name returns 404")]
+    [Description("9.13 Non-existent owner with a real repo name returns 404")]
     public async Task GetPullRequests_NonExistentOwner_ReturnsNotFound()
     {
         var response = await Get<List<PullRequestModelResponse>>(GitHubEndpoints.RepoPullRequests,
@@ -189,7 +189,7 @@ public class GetPullRequestsTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("5.14 Invalid state is ignored and falls back to the default open filter (OB §9)")]
+    [Description("9.14 Invalid state is ignored and falls back to the default open filter (OB §9)")]
     public async Task GetPullRequests_InvalidState_ReturnsOpenDefault()
     {
         var response = await Get<List<PullRequestModelResponse>>(GitHubEndpoints.RepoPullRequests,

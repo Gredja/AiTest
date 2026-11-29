@@ -47,7 +47,7 @@ public class GetIssueCommentsTests : GitHubTestBase
 
     [Test]
     [Category("HealthCheck")]
-    [Description("11.1 GET /repos/{owner}/{repo}/issues/{number}/comments returns 200 OK")]
+    [Description("8.1 GET /repos/{owner}/{repo}/issues/{number}/comments returns 200 OK")]
     public async Task GetIssueComments_ReturnsOk()
     {
         var response = await Get<List<CommentModelResponse>>(GitHubEndpoints.RepoIssueComments,
@@ -58,7 +58,7 @@ public class GetIssueCommentsTests : GitHubTestBase
 
     [Test]
     [Category("ContractCheck")]
-    [Description("11.2 Response matches expected contract")]
+    [Description("8.2 Response matches expected contract")]
     public async Task GetIssueComments_ResponseMatchesContract()
     {
         var response = await Get<List<CommentModelResponse>>(GitHubEndpoints.RepoIssueComments,
@@ -72,7 +72,7 @@ public class GetIssueCommentsTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("11.3 Response is an array")]
+    [Description("8.3 Response is an array")]
     public async Task GetIssueComments_ReturnsArray()
     {
         var response = await Get<List<CommentModelResponse>>(GitHubEndpoints.RepoIssueComments,
@@ -84,7 +84,7 @@ public class GetIssueCommentsTests : GitHubTestBase
 
     [Test]
     [Category("Smoke")]
-    [Description("11.4 Pagination with per_page=2 returns at most 2 comments")]
+    [Description("8.4 Pagination with per_page=2 returns at most 2 comments")]
     public async Task GetIssueComments_PaginationWorks()
     {
         var response = await Get<List<CommentModelResponse>>(GitHubEndpoints.RepoIssueComments,
@@ -96,7 +96,7 @@ public class GetIssueCommentsTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("11.5 Each comment has valid fields")]
+    [Description("8.5 Each comment has valid fields")]
     public async Task GetIssueComments_HasValidFields()
     {
         var response = await Get<List<CommentModelResponse>>(GitHubEndpoints.RepoIssueComments,
@@ -108,7 +108,7 @@ public class GetIssueCommentsTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("11.6 All comment IDs are unique")]
+    [Description("8.6 All comment IDs are unique")]
     public async Task GetIssueComments_AllIdsAreUnique()
     {
         var response = await Get<List<CommentModelResponse>>(GitHubEndpoints.RepoIssueComments,
@@ -121,7 +121,7 @@ public class GetIssueCommentsTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("11.7 Non-existent issue returns 404")]
+    [Description("8.7 Non-existent issue returns 404")]
     public async Task GetIssueComments_NonExistentIssue_ReturnsNotFound()
     {
         var issues = await Get<List<IssueModelResponse>>(GitHubEndpoints.RepoIssues,
@@ -139,7 +139,7 @@ public class GetIssueCommentsTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("11.8 Non-existent repo returns 404")]
+    [Description("8.8 Non-existent repo returns 404")]
     public async Task GetIssueComments_NonExistentRepo_ReturnsNotFound()
     {
         var response = await Get<List<CommentModelResponse>>(GitHubEndpoints.RepoIssueComments,
@@ -150,7 +150,7 @@ public class GetIssueCommentsTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("11.9 since=abc returns 422")]
+    [Description("8.9 since=abc returns 422")]
     public async Task GetIssueComments_InvalidSince_Returns422()
     {
         var response = await Get<List<CommentModelResponse>>(GitHubEndpoints.RepoIssueComments,
@@ -161,7 +161,7 @@ public class GetIssueCommentsTests : GitHubTestBase
 
     [Test]
     [Category("Performance")]
-    [Description("11.10 Response time < 5 seconds")]
+    [Description("8.10 Response time < 5 seconds")]
     public async Task GetIssueComments_ResponseTimeIsAcceptable()
     {
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -283,7 +283,7 @@ public class GetIssueCommentsTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("11.11 Comments are ordered by created_at ascending")]
+    [Description("8.11 Comments are ordered by created_at ascending")]
     public async Task GetIssueComments_OrderedByCreatedAt()
     {
         var response = await Get<List<CommentModelResponse>>(GitHubEndpoints.RepoIssueComments,
