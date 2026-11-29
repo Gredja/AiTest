@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 
 namespace Core.Logging;
@@ -10,6 +11,8 @@ internal static class TestOutcomeWriter
         TestRunWorkspace.Resolve(),
         $"{TestRunWorkspace.TestResultLogPrefix}{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Environment.ProcessId}.log"));
 
+    private static StreamWriter? _writer;
+
     internal static void Write(TestOutcome outcome)
     {
         var line = JsonSerializer.Serialize(new Dictionary<string, object>
@@ -21,10 +24,17 @@ internal static class TestOutcomeWriter
             [TestOutcomeFields.Trace] = outcome.Trace
         });
 
-        // File.AppendAllText is not safe for concurrent writers — parallel tests share this file
+        // One shared writer under the lock: a per-line AppendAllText spent the critical
+        // section on open/close; AutoFlush keeps the old every-line durability
         lock (_sync)
         {
-            File.AppendAllText(_logPath.Value, $"{line}{Environment.NewLine}");
+            _writer ??= new StreamWriter(
+                new FileStream(_logPath.Value, FileMode.Append, FileAccess.Write, FileShare.Read),
+                new UTF8Encoding(false))
+            {
+                AutoFlush = true
+            };
+            _writer.WriteLine(line);
         }
     }
 }

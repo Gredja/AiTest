@@ -16,6 +16,8 @@ public static class TestRunWorkspace
     // distinguishing `dotnet test` from Visual Studio launches.
     private static FileStream? _runLock;
 
+    private static readonly object _ownSync = new();
+
     public static string Resolve()
     {
         var workspace = Path.Combine(Path.GetTempPath(), WorkspaceFolderName);
@@ -72,25 +74,28 @@ public static class TestRunWorkspace
 
     private static bool TryOwnRun(string marker)
     {
-        if (_runLock is not null)
+        lock (_ownSync)
         {
-            return false;
-        }
+            if (_runLock is not null)
+            {
+                return false;
+            }
 
-        try
-        {
-            _runLock = new FileStream(marker, FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read);
-            File.SetLastWriteTimeUtc(marker, DateTime.UtcNow);
+            try
+            {
+                _runLock = new FileStream(marker, FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read);
+                File.SetLastWriteTimeUtc(marker, DateTime.UtcNow);
 
-            return true;
-        }
-        catch (IOException)
-        {
-            return false;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return false;
+                return true;
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return false;
+            }
         }
     }
 

@@ -67,7 +67,7 @@ public abstract class GitHubTestBase : GitHubRequestHelper
         pending.ShouldHaveStatusCode(HttpStatusCode.OK);
 
         foreach (var stale in pending.Data!
-                     .Where(item => item.Invitee.Login == TestConfig.GitHubCollaboratorUser))
+                     .Where(invitation => invitation.Invitee.Login == TestConfig.GitHubCollaboratorUser))
         {
             await CleanupInvitationAsync(stale.Id);
         }

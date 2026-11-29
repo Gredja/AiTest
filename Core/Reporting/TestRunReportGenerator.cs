@@ -19,7 +19,7 @@ public static class TestRunReportGenerator
     private const string DurationFormat = "0.###";
     private const string RedactedEmailMarker = "[redacted-email]";
 
-    private static readonly string[] LineSeparators = ["\r\n", "\n"];
+    private static readonly string[] _lineSeparators = ["\r\n", "\n"];
 
     private static readonly Encoding _reportEncoding = new UTF8Encoding(false);
 
@@ -305,7 +305,7 @@ public static class TestRunReportGenerator
         _emailPattern.Replace(line, RedactedEmailMarker);
 
     private static IEnumerable<string> SplitLines(string text) =>
-        text.Split(LineSeparators, StringSplitOptions.None);
+        text.Split(_lineSeparators, StringSplitOptions.None);
 
     private static string Percent(int count, int total) =>
         total == 0 ? "0.0%" : FormattableString.Invariant($"{count * 100.0 / total:F1}%");
