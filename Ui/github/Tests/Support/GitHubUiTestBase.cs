@@ -314,7 +314,7 @@ public abstract class GitHubUiTestBase
     {
         var response = await Cleanup.Get<List<IssueModelResponse>>(
             GitHubEndpoints.RepoIssues,
-            [.. UiSandboxRepoParams(), .. GitHubParamHelper.StateParam(GitHubEndpoints.StateAll), .. GitHubParamHelper.PerPageParam(1)]);
+            [.. UiSandboxRepoParams(), .. GitHubParamHelper.StateParam(GitHubEndpoints.StateAll)]);
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
 
         // A pristine sandbox has no issues to derive the id from — 0 is always invalid
@@ -323,14 +323,14 @@ public abstract class GitHubUiTestBase
             return GitHubEndpoints.NonExistentStaticId;
         }
 
-        return response.Data[0].Number + GitHubEndpoints.NonExistentIdOffset;
+        return response.Data.Max(issue => issue.Number) + GitHubEndpoints.NonExistentIdOffset;
     }
 
     protected async Task<int> ResolveNonExistentPullNumberAsync()
     {
         var response = await Cleanup.Get<List<PullRequestModelResponse>>(
             GitHubEndpoints.RepoPullRequests,
-            [.. UiSandboxRepoParams(), .. GitHubParamHelper.StateParam(GitHubEndpoints.StateAll), .. GitHubParamHelper.PerPageParam(1)]);
+            [.. UiSandboxRepoParams(), .. GitHubParamHelper.StateParam(GitHubEndpoints.StateAll)]);
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
 
         // A pristine sandbox has no pull requests to derive the id from — 0 is always invalid
@@ -339,7 +339,7 @@ public abstract class GitHubUiTestBase
             return GitHubEndpoints.NonExistentStaticId;
         }
 
-        return response.Data[0].Number + GitHubEndpoints.NonExistentIdOffset;
+        return response.Data.Max(pull => pull.Number) + GitHubEndpoints.NonExistentIdOffset;
     }
 
     protected async Task<(string HeadBranch, string BaseBranch)> CreateDivergentBranchesViaApiAsync(List<string> createdBranches)

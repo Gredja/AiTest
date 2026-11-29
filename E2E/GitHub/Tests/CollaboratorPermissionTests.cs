@@ -1,4 +1,4 @@
-﻿using Core.Models.GitHub;
+using Core.Models.GitHub;
 using Core.Generators.GitHub;
 using Core.Config;
 using Core.Helpers;
@@ -24,7 +24,7 @@ public class CollaboratorPermissionTests : GitHubE2ETestBase
         var pending = await Get<List<InvitationModelResponse>>(GitHubEndpoints.RepoInvitations, TestRepoParam());
         pending.ShouldHaveStatusCode(HttpStatusCode.OK);
         foreach (var stale in pending.Data!
-                     .Where(item => item.Invitee.Login == TestConfig.GitHubCollaboratorUser))
+                     .Where(invitation => invitation.Invitee.Login == TestConfig.GitHubCollaboratorUser))
         {
             await CleanupInvitationAsync(stale.Id);
         }
@@ -72,7 +72,7 @@ public class CollaboratorPermissionTests : GitHubE2ETestBase
 
         var pending = await Get<List<InvitationModelResponse>>(GitHubEndpoints.RepoInvitations, TestRepoParam());
         pending.ShouldHaveStatusCode(HttpStatusCode.OK);
-        var invitation = pending.Data!.FirstOrDefault(item => item.Invitee.Login == collaboratorUser);
+        var invitation = pending.Data!.FirstOrDefault(candidate => candidate.Invitee.Login == collaboratorUser);
         invitation.Should().NotBeNull("pending invitation must be listed after invite");
         invitation!.Permissions.Should().Be(PendingPermissionValue, "listed invitation must keep the requested write access");
         invitation.IsExpired.Should().BeFalse("fresh invitation must not be expired");
@@ -95,7 +95,7 @@ public class CollaboratorPermissionTests : GitHubE2ETestBase
 
         var afterRevoke = await Get<List<InvitationModelResponse>>(GitHubEndpoints.RepoInvitations, TestRepoParam());
         afterRevoke.ShouldHaveStatusCode(HttpStatusCode.OK);
-        afterRevoke.Data.Should().NotContain(item => item.Invitee.Login == collaboratorUser,
+        afterRevoke.Data.Should().NotContain(invitation => invitation.Invitee.Login == collaboratorUser,
             "revoked invitation must disappear from the list");
 
         var finalCollaborators = await Get<List<CollaboratorModelResponse>>(GitHubEndpoints.RepoCollaborators,
