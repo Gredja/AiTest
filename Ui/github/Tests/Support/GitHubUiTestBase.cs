@@ -9,6 +9,7 @@ using FluentAssertions;
 using Microsoft.Playwright;
 using NUnit.Framework.Interfaces;
 using System.Net;
+using System.Text.Json;
 using Ui.Helpers;
 
 namespace Ui.Github.Tests.Support;
@@ -23,7 +24,8 @@ public abstract class GitHubUiTestBase
     private const string UiArtifactsFolderName = "ui-artifacts";
     internal const string ScratchFileName = "ui-scratch.txt";
 
-    // Playwright storageState / device-trust JSON schema keys (shared wire contract)
+    // Playwright storageState / device-trust JSON schema keys — Playwright's own wire
+    // contract, exempt from Core JsonFields (not our domain; shared by both file readers)
     private const string CookiesProperty = "cookies";
     private const string ExpiresProperty = "expires";
     private const string SameSiteProperty = "sameSite";
@@ -59,6 +61,32 @@ public abstract class GitHubUiTestBase
         });
     }
 
+    private static void EnsureStorageStateFreshness(string storageStatePath)
+    {
+        using var document = JsonDocument.Parse(System.IO.File.ReadAllText(storageStatePath));
+        if (!document.RootElement.TryGetProperty(CookiesProperty, out var cookies)
+            || cookies.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var expirations = cookies.EnumerateArray()
+            .Where(cookie => cookie.TryGetProperty(ExpiresProperty, out var expires)
+                && expires.ValueKind is JsonValueKind.Number
+                && expires.GetDouble() > 0)
+            .Select(cookie => cookie.GetProperty(ExpiresProperty).GetDouble())
+            .ToList();
+
+        if (expirations.Count > 0 && expirations.All(expiration => expiration < now))
+        {
+            throw new InvalidOperationException(
+                $"storageState is fully expired ({storageStatePath}) — refresh is human-assisted while LoginSignInTests is [Ignore]d (Rules/ui-testing.md → Auth)");
+        }
+    }
+
+    // An expired-but-present state passes the exists-check and fails every test later on
+    // the wrong screen — validate freshness up front and fail with the refresh hint
     [SetUp]
     public async Task OpenContextAsync()
     {
@@ -70,6 +98,11 @@ public abstract class GitHubUiTestBase
         {
             throw new InvalidOperationException(
                 $"storageState file not found: {storageState} — refresh is human-assisted while LoginSignInTests is [Ignore]d (Rules/ui-testing.md → Auth)");
+        }
+
+        if (storageState is not null)
+        {
+            EnsureStorageStateFreshness(storageState);
         }
 
         _context = await _browser!.NewContextAsync(new BrowserNewContextOptions
@@ -245,7 +278,9 @@ public abstract class GitHubUiTestBase
     }
 
     // The empty-state tests assert data preconditions: a leftover open issue (leaked by an
-    // earlier failed register) turns them red — close leftovers before the UI assertion
+    // earlier failed register) turns them red — close leftovers before the UI assertion.
+    // Hazard: this closes EVERY open sandbox issue — safe at NumberOfTestWorkers=1, but a
+    // fixture-parallel pass (nightly 8) can close another fixture's live issue mid-assert
     protected async Task CloseAllOpenIssuesAsync()
     {
         var response = await Cleanup.Get<List<IssueModelResponse>>(
@@ -260,7 +295,8 @@ public abstract class GitHubUiTestBase
     }
 
     // Symmetric precondition restore for the PR empty state; CleanupPullRequestAsync also
-    // removes the head/base branches the leftover PR dragged along
+    // removes the head/base branches the leftover PR dragged along.
+    // Hazard: closes EVERY open sandbox PR — same fixture-parallel caveat as issues above
     protected async Task CloseAllOpenPullRequestsAsync()
     {
         var response = await Cleanup.Get<List<PullRequestModelResponse>>(

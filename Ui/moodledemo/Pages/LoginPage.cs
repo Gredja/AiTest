@@ -29,12 +29,8 @@ internal sealed class LoginPage(IPage page)
         && await PasswordField.CountAsync() > 0
         && await (await ResolveLoginButtonAsync()).CountAsync() > 0;
 
-    internal async Task<bool> HasLocaleMarkerAsync(string expectedLang)
-    {
-        var lang = await PageLocaleReaderHelper.ReadLangAsync(page);
-
-        return lang == expectedLang;
-    }
+    internal async Task<bool> HasLocaleMarkerAsync(string expectedLang) =>
+        await PageLocaleReaderHelper.ReadLangAsync(page) == expectedLang;
 
     internal async Task LoginAsAsync(string username, string password)
     {
@@ -158,7 +154,9 @@ internal sealed class LoginPage(IPage page)
     }
 
     // Labels are not exposed as accessibility-tree elements — the label[for] association
-    // is the one stable handle left
+    // is the one stable handle left.
+    // Live-dump 2026-11-29: only the textboxes ("Username or email", "Password") render
+    // in the a11y tree; the label elements stay invisible — label[for] confirmed required
     private readonly ILocator _usernameLabel = page.Locator("label[for='username']");
     private readonly ILocator _passwordLabel = page.Locator("label[for='password']");
 

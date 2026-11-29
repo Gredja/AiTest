@@ -680,12 +680,8 @@ internal static class LocatorDump
         return nodes;
     }
 
-    private static async Task<string> TreeSignatureAsync(ICDPSession session)
-    {
-        var nodes = await GetAxNodesAsync(session);
-
-        return string.Join('\n', nodes.Select(node => $"{AxRole(node)} :: {AxName(node)}"));
-    }
+    private static async Task<string> TreeSignatureAsync(ICDPSession session) =>
+        string.Join('\n', (await GetAxNodesAsync(session)).Select(node => $"{AxRole(node)} :: {AxName(node)}"));
 
     private static bool IsVisibleAxNode(JsonElement node) =>
         node.TryGetProperty("ignored", out var ignored) && ignored.ValueKind is JsonValueKind.True

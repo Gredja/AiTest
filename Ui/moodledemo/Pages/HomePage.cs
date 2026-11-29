@@ -107,6 +107,8 @@ internal sealed class HomePage(IPage page)
         {
             WaitUntil = WaitUntilState.DOMContentLoaded
         });
+
+        // settle: DOMContentLoaded returns before post-reload handlers (menu wiring) attach
         await Task.Delay(_retryDelay);
     }
 
@@ -144,14 +146,14 @@ internal sealed class HomePage(IPage page)
             await page.Locator(LanguageItemSelector(code))
                 .ClickAsync();
 
-            if (await WaitForLanguageNavigationAsync(code, attempt))
+            if (await TryWaitForLanguageNavigationAsync(code, attempt))
             {
                 return;
             }
         }
     }
 
-    private async Task<bool> WaitForLanguageNavigationAsync(string code, int attempt)
+    private async Task<bool> TryWaitForLanguageNavigationAsync(string code, int attempt)
     {
         try
         {
@@ -241,12 +243,8 @@ internal sealed class HomePage(IPage page)
     internal async Task<string> ReadBodyDirectionAsync() =>
         await page.EvaluateAsync<string>("getComputedStyle(document.body).direction");
 
-    internal async Task<string> ReadNavDirectionAsync()
-    {
-        var nav = page.Locator("nav").First;
-
-        return await nav.EvaluateAsync<string>("el => getComputedStyle(el).direction");
-    }
+    internal async Task<string> ReadNavDirectionAsync() =>
+        await page.Locator("nav").First.EvaluateAsync<string>("el => getComputedStyle(el).direction");
 
     internal ILocator LanguageLinks =>
         page.Locator(LanguageLinksSelector);
@@ -268,7 +266,9 @@ internal sealed class HomePage(IPage page)
     // language items are addressed by their href contract (?lang=code — the fixture-driven
     // identity), nav labels by the only scoping that returns the full list (no navigation
     // landmark in the accessibility tree; mixed menuitem/link roles), calendar controls
-    // by their class (no landmark/role exposes the block)
+    // by their class (no landmark/role exposes the block).
+    // Live-dump 2026-11-29: language items expose role=menuitem; calendar/footer blocks
+    // still render without a landmark — href/class remain the only stable identities
     private const string LanguageLinksSelector =
         $"a[role='menuitem'][href*='?{MoodledemoEndpoints.LangQueryKey}=']";
 
