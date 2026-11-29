@@ -15,8 +15,9 @@ internal static class LocatorDump
     private const int PostClickSettleMs = 400;
     private const int ViewportWidth = 1400;
     private const int ViewportHeight = 900;
+    private const string DefaultSameSite = "Lax";
 
-    private static readonly string DefaultStatePath = Path.Combine(".auth", "github-ui-state.json");
+    private static readonly string _defaultStatePath = Path.Combine(".auth", "github-ui-state.json");
 
     private static readonly HashSet<string> _interestingRoles =
     [
@@ -46,10 +47,11 @@ internal static class LocatorDump
         try
         {
             var options = ParseArguments(args);
-            if (options.ShowHelp || options.Url is null)
+            if (options.IsHelpRequested || options.Url is null)
             {
                 Console.WriteLine(Usage());
-                return options.ShowHelp ? 0 : 1;
+
+                return options.IsHelpRequested ? 0 : 1;
             }
 
             return await DumpAsync(options);
@@ -57,6 +59,7 @@ internal static class LocatorDump
         catch (Exception exception)
         {
             Console.Error.WriteLine(exception.Message);
+
             return 1;
         }
     }
@@ -69,10 +72,10 @@ internal static class LocatorDump
         internal string? WaitFor { get; set; }
         internal string? WaitForAx { get; set; }
         internal List<string> Clicks { get; } = [];
-        internal bool IncludeStaticText { get; set; }
+        internal bool IsStaticTextIncluded { get; set; }
         internal int TimeoutMs { get; set; } = DefaultTimeoutMs;
         internal bool IsHeaded { get; set; }
-        internal bool ShowHelp { get; set; }
+        internal bool IsHelpRequested { get; set; }
     }
 
     private static Options ParseArguments(string[] argumentList)
@@ -83,7 +86,7 @@ internal static class LocatorDump
             var argument = argumentList[index];
             if (argument is "-h" or "--help")
             {
-                options.ShowHelp = true;
+                options.IsHelpRequested = true;
             }
             else if (argument == "--state")
             {
@@ -107,7 +110,7 @@ internal static class LocatorDump
             }
             else if (argument == "--static-text")
             {
-                options.IncludeStaticText = true;
+                options.IsStaticTextIncluded = true;
             }
             else if (argument == "--timeout")
             {
@@ -161,7 +164,7 @@ internal static class LocatorDump
 
         Options:
           --state <path>   storageState JSON with cookies
-                           (default: {DefaultStatePath} when it exists)
+                           (default: {_defaultStatePath} when it exists)
           --anonymous      do not load any state
           --waitfor <text> wait until body innerText contains <text> (case-insensitive)
           --waitfor-ax <text>
@@ -189,17 +192,17 @@ internal static class LocatorDump
             return null;
         }
 
-        if (options.State is not null)
+        if (options.State is null)
         {
-            if (!File.Exists(options.State))
-            {
-                throw new LocatorDumpException($"state file not found: {options.State}");
-            }
-
-            return options.State;
+            return File.Exists(_defaultStatePath) ? _defaultStatePath : null;
         }
 
-        return File.Exists(DefaultStatePath) ? DefaultStatePath : null;
+        if (!File.Exists(options.State))
+        {
+            throw new LocatorDumpException($"state file not found: {options.State}");
+        }
+
+        return options.State;
     }
 
     private static string FindChromiumExecutable()
@@ -276,8 +279,8 @@ internal static class LocatorDump
         {
             var sameSiteText = element.TryGetProperty("sameSite", out var sameSiteElement)
                                && sameSiteElement.ValueKind == JsonValueKind.String
-                ? sameSiteElement.GetString() ?? "Lax"
-                : "Lax";
+                ? sameSiteElement.GetString() ?? DefaultSameSite
+                : DefaultSameSite;
             Enum.TryParse<SameSiteAttribute>(sameSiteText, ignoreCase: true, out var sameSite);
 
             cookies.Add(new Microsoft.Playwright.Cookie
@@ -366,7 +369,7 @@ internal static class LocatorDump
 
         var nodes = await GetAxNodesAsync(session);
         var lines = nodes
-            .Select(node => FormatElement(node, options.IncludeStaticText))
+            .Select(node => FormatElement(node, options.IsStaticTextIncluded))
             .Where(line => line is not null)
             .ToList();
         Console.WriteLine(string.Join('\n', lines));
@@ -421,6 +424,7 @@ internal static class LocatorDump
                 {
                     Console.Error.WriteLine(
                         $"ax-text found in [{AxRole(match)}] {JsonString(AxName(match))}");
+
                     return;
                 }
 
@@ -478,11 +482,12 @@ internal static class LocatorDump
             }
             catch (PlaywrightException)
             {
-                // fall back to a mouse click at the node bounds
+                // DOM click unavailable — fall through to the mouse-click path below
+                clicked = false;
             }
         }
 
-        if (!clicked && !await ClickViaMouseAsync(session, node))
+        if (!clicked && !await TryClickViaMouseAsync(session, node))
         {
             throw new LocatorDumpException(
                 $"--click \"{clickText}\": cannot resolve a click position for the element");
@@ -603,7 +608,7 @@ internal static class LocatorDump
         }
     }
 
-    private static async Task<bool> ClickViaMouseAsync(ICDPSession session, JsonElement node)
+    private static async Task<bool> TryClickViaMouseAsync(ICDPSession session, JsonElement node)
     {
         if (!node.TryGetProperty("bounds", out var bounds)
             || bounds.ValueKind is not JsonValueKind.Object
@@ -649,6 +654,7 @@ internal static class LocatorDump
         y = 0;
         width = 0;
         height = 0;
+
         return bounds.TryGetProperty("x", out var xElement) && xElement.ValueKind is JsonValueKind.Number
             && bounds.TryGetProperty("y", out var yElement) && yElement.ValueKind is JsonValueKind.Number
             && bounds.TryGetProperty("width", out var widthElement)
@@ -686,10 +692,10 @@ internal static class LocatorDump
             ? false
             : AxProperty(node, "hidden")?.ValueKind is not JsonValueKind.True;
 
-    private static string? FormatElement(JsonElement node, bool includeStaticText)
+    private static string? FormatElement(JsonElement node, bool isStaticTextIncluded)
     {
         var role = AxRole(node);
-        if (role.Length == 0)
+        if (string.IsNullOrEmpty(role))
         {
             return null;
         }
@@ -710,13 +716,13 @@ internal static class LocatorDump
             return null;
         }
 
-        if (isStaticText && !includeStaticText)
+        if (isStaticText && !isStaticTextIncluded)
         {
             return null;
         }
 
         var name = NormalizeWhitespace(AxName(node));
-        if (name.Length == 0)
+        if (string.IsNullOrEmpty(name))
         {
             return null;
         }

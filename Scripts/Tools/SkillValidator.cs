@@ -5,10 +5,13 @@ namespace Gredja.Tools;
 
 // ERROR:/WARNING:/PASS/FAIL lines are a parse contract: the /commit structure gate and
 // skill-creator parity runs consume them verbatim — message wording must stay stable.
-internal static class SkillValidator
+internal class SkillValidator
 {
     private const int MaxDescriptionLength = 1024;
     private const int MaxBodyWords = 5000;
+    private const int MinDescriptionLength = 40;
+    private const int CompatibilityMinLength = 1;
+    private const int CompatibilityMaxLength = 500;
 
     private static readonly Regex _kebabRegex = new("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.Compiled);
     private static readonly Regex _frontmatterRegex = new(@"^---\s*\n(.*?)\n---\s*\n?", RegexOptions.Singleline);
@@ -16,10 +19,10 @@ internal static class SkillValidator
     private static readonly string[] _reservedWords = ["claude", "anthropic"];
     private static readonly string[] _whenCues = ["use when", "use this", "use for", "trigger", "use it when"];
 
-    private static readonly List<string> _errors = [];
-    private static readonly List<string> _warnings = [];
+    private readonly List<string> _errors = [];
+    private readonly List<string> _warnings = [];
 
-    internal static int Run(string skillDirectoryArgument)
+    internal int Run(string skillDirectoryArgument)
     {
         _errors.Clear();
         _warnings.Clear();
@@ -28,6 +31,7 @@ internal static class SkillValidator
         if (!Directory.Exists(skillDirectory))
         {
             Console.WriteLine($"ERROR: not a directory: {skillDirectory}");
+
             return 2;
         }
 
@@ -56,6 +60,7 @@ internal static class SkillValidator
             }
 
             Report();
+
             return 1;
         }
 
@@ -71,6 +76,7 @@ internal static class SkillValidator
         {
             _errors.Add("frontmatter missing or malformed: SKILL.md must start with '---' delimited YAML");
             Report();
+
             return 1;
         }
 
@@ -93,15 +99,17 @@ internal static class SkillValidator
         ValidateReferencedPaths(skillDirectory, body);
 
         Report();
+
         return _errors.Count > 0 ? 1 : 0;
     }
 
-    private static void ValidateName(IReadOnlyDictionary<string, string> fields, string folder)
+    private void ValidateName(IReadOnlyDictionary<string, string> fields, string folder)
     {
         var name = fields.GetValueOrDefault("name") ?? string.Empty;
-        if (name.Length == 0)
+        if (string.IsNullOrEmpty(name))
         {
             _errors.Add("frontmatter is missing required field 'name'");
+
             return;
         }
 
@@ -123,12 +131,13 @@ internal static class SkillValidator
         }
     }
 
-    private static void ValidateDescription(IReadOnlyDictionary<string, string> fields)
+    private void ValidateDescription(IReadOnlyDictionary<string, string> fields)
     {
         var description = fields.GetValueOrDefault("description") ?? string.Empty;
-        if (description.Length == 0)
+        if (string.IsNullOrEmpty(description))
         {
             _errors.Add("frontmatter is missing required field 'description'");
+
             return;
         }
 
@@ -137,7 +146,7 @@ internal static class SkillValidator
             _errors.Add($"description is {description.Length} chars (max {MaxDescriptionLength})");
         }
 
-        if (description.Length < 40)
+        if (description.Length < MinDescriptionLength)
         {
             _warnings.Add($"description is very short ({description.Length} chars) — likely too vague to trigger");
         }
@@ -149,16 +158,16 @@ internal static class SkillValidator
         }
     }
 
-    private static void ValidateCompatibility(IReadOnlyDictionary<string, string> fields)
+    private void ValidateCompatibility(IReadOnlyDictionary<string, string> fields)
     {
         var compatibility = fields.GetValueOrDefault("compatibility") ?? string.Empty;
-        if (compatibility.Length > 0 && (compatibility.Length < 1 || compatibility.Length > 500))
+        if (compatibility.Length > CompatibilityMaxLength)
         {
-            _errors.Add($"compatibility must be 1-500 chars (got {compatibility.Length})");
+            _errors.Add($"compatibility must be {CompatibilityMinLength}-{CompatibilityMaxLength} chars (got {compatibility.Length})");
         }
     }
 
-    private static void ValidateReferencedPaths(string skillDirectory, string body)
+    private void ValidateReferencedPaths(string skillDirectory, string body)
     {
         foreach (Match match in _referenceRegex.Matches(body))
         {
@@ -171,7 +180,7 @@ internal static class SkillValidator
         }
     }
 
-    private static (Dictionary<string, string>? Fields, string Body) ParseFrontmatter(string text)
+    private (Dictionary<string, string>? Fields, string Body) ParseFrontmatter(string text)
     {
         if (!text.StartsWith("---", StringComparison.Ordinal))
         {
@@ -185,6 +194,7 @@ internal static class SkillValidator
         }
 
         var fields = new Dictionary<string, string>();
+        var continuation = new StringBuilder();
         string? currentKey = null;
         foreach (var line in match.Groups[1].Value.Split('\n'))
         {
@@ -202,11 +212,13 @@ internal static class SkillValidator
             {
                 if (currentKey is not null)
                 {
-                    fields[currentKey] += " " + line.Trim();
+                    continuation.Append(' ').Append(line.Trim());
                 }
 
                 continue;
             }
+
+            FlushContinuation();
 
             var colonIndex = line.IndexOf(':');
             if (colonIndex < 0)
@@ -219,7 +231,18 @@ internal static class SkillValidator
             fields[currentKey] = line[(colonIndex + 1)..].Trim().Trim('"', '\'');
         }
 
+        FlushContinuation();
+
         return (fields, text[(match.Index + match.Length)..]);
+
+        void FlushContinuation()
+        {
+            if (currentKey is not null && continuation.Length > 0)
+            {
+                fields[currentKey] += continuation.ToString();
+                continuation.Clear();
+            }
+        }
     }
 
     private static string ExtractFrontmatterBlock(string text)
@@ -230,13 +253,13 @@ internal static class SkillValidator
             return string.Empty;
         }
 
-        var secondDelimiter = text.IndexOf("---", firstDelimiter + 3, StringComparison.Ordinal);
+        var secondDelimiter = text.IndexOf("---", firstDelimiter + "---".Length, StringComparison.Ordinal);
         if (secondDelimiter < 0)
         {
             return string.Empty;
         }
 
-        return text[(firstDelimiter + 3)..secondDelimiter];
+        return text[(firstDelimiter + "---".Length)..secondDelimiter];
     }
 
     private static string ReadNormalized(string path)
@@ -244,6 +267,7 @@ internal static class SkillValidator
         // Python reads text files with universal-newline translation; mirror it so line
         // splitting and parity diffs match the vendored script on CRLF worktrees.
         using var reader = new StreamReader(path, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false);
+
         return reader.ReadToEnd().Replace("\r\n", "\n").Replace("\r", "\n");
     }
 
@@ -260,17 +284,10 @@ internal static class SkillValidator
         return useDoubleQuotes ? $"\"{escaped}\"" : $"'{escaped}'";
     }
 
-    private static void Report()
+    private void Report()
     {
-        foreach (var message in _errors)
-        {
-            Console.WriteLine($"ERROR: {message}");
-        }
-
-        foreach (var message in _warnings)
-        {
-            Console.WriteLine($"WARNING: {message}");
-        }
+        _errors.ForEach(message => Console.WriteLine($"ERROR: {message}"));
+        _warnings.ForEach(message => Console.WriteLine($"WARNING: {message}"));
 
         var verdict = _errors.Count > 0 ? "FAIL" : "PASS";
         Console.WriteLine($"{verdict}: {_errors.Count} error(s), {_warnings.Count} warning(s)");

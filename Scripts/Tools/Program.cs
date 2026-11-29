@@ -11,7 +11,7 @@ internal static class Program
     {
         if (args.Length == 2 && args[0] == ValidateSkillVerb)
         {
-            return SkillValidator.Run(args[1]);
+            return new SkillValidator().Run(args[1]);
         }
 
         if (args.Length >= 1 && args[0] == LocatorDumpVerb)
@@ -29,16 +29,18 @@ internal static class Program
             return await SlackInbox.RunAsync(args.Length == 2 ? args[1] : null);
         }
 
-        Console.WriteLine(
-            "Gredja tool console — skill validator, locator dump, local Slack MCP server, Slack inbox poller.\n" +
-            "\n" +
-            "Usage:\n" +
-            "  dotnet run --project Scripts/Tools -- validate-skill /path/to/skill-folder\n" +
-            "  dotnet run --project Scripts/Tools -- locator-dump <url> [options]   (see --help)\n" +
-            "  dotnet run --project Scripts/Tools -- serve-slack                    (stdio MCP server)\n" +
-            "  dotnet run --project Scripts/Tools -- slack-inbox [sessionID]        (Slack → live session; no arg = newest main session)\n" +
-            "\n" +
-            "Exit code 0 = success, 1 = failure, 2 = usage error (validate-skill).");
+        Console.WriteLine("""
+            Gredja tool console — skill validator, locator dump, local Slack MCP server, Slack inbox poller.
+
+            Usage:
+              dotnet run --project Scripts/Tools -- validate-skill /path/to/skill-folder
+              dotnet run --project Scripts/Tools -- locator-dump <url> [options]   (see --help)
+              dotnet run --project Scripts/Tools -- serve-slack                    (stdio MCP server)
+              dotnet run --project Scripts/Tools -- slack-inbox [sessionID]        (Slack → live session; no arg = newest main session)
+
+            Exit code 0 = success, 1 = failure, 2 = usage error (validate-skill).
+            """);
+
         return 2;
     }
 }

@@ -10,7 +10,6 @@ namespace Gredja.Tools;
 // zero model tokens); a delivered message becomes a regular session turn.
 internal static class SlackInbox
 {
-    private const string SlackApi = "https://slack.com/api";
     private const string TokenVariable = "SLACK_BOT_TOKEN";
     private const string MessagePrefix = "[Slack]";
     private const string LoopbackHost = "127.0.0.1";
@@ -26,6 +25,7 @@ internal static class SlackInbox
         if (sessionId is not null && string.IsNullOrEmpty(sessionId))
         {
             Console.Error.WriteLine("usage: slack-inbox [sessionID]  (omit sessionID to target the newest main session)");
+
             return 2;
         }
 
@@ -33,6 +33,7 @@ internal static class SlackInbox
         if (string.IsNullOrEmpty(token))
         {
             Console.Error.WriteLine($"{TokenVariable} is not set — run Scripts/sync-secrets.ps1 in this shell first");
+
             return 1;
         }
 
@@ -43,6 +44,7 @@ internal static class SlackInbox
             $"slack-inbox: {config.Channel} → {target}, every {config.PollSeconds}s");
 
         await RunPollLoopAsync(config, sessionId, token);
+
         return 0;
     }
 
@@ -109,8 +111,8 @@ internal static class SlackInbox
     {
         using var client = CreateSlackClient(token);
         var payload = JsonSerializer.Serialize(new { channel, text });
-        using var content = new StringContent(payload, Encoding.UTF8, "application/json");
-        using var response = await client.PostAsync($"{SlackApi}/chat.postMessage", content);
+        using var content = new StringContent(payload, Encoding.UTF8, SlackApi.JsonMediaType);
+        using var response = await client.PostAsync($"{SlackApi.BaseUrl}/chat.postMessage", content);
         response.EnsureSuccessStatusCode();
     }
 
@@ -155,7 +157,7 @@ internal static class SlackInbox
     {
         using var client = CreateSlackClient(token);
         var path = $"/conversations.history?channel={Uri.EscapeDataString(channel)}&limit={HistoryLimit}";
-        using var response = await client.GetAsync($"{SlackApi}{path}");
+        using var response = await client.GetAsync($"{SlackApi.BaseUrl}{path}");
         var body = await response.Content.ReadAsStringAsync();
         using var payload = JsonDocument.Parse(body);
 
@@ -167,6 +169,7 @@ internal static class SlackInbox
 
         var messages = ParseNewMessages(payload.RootElement, botUser, lastTimestamp);
         messages.Reverse();
+
         return messages;
     }
 
@@ -219,6 +222,7 @@ internal static class SlackInbox
         var text = messageElement.TryGetProperty("text", out var textElement)
             ? textElement.GetString()
             : string.Empty;
+
         return new ChannelMessage(timestamp, sortKey, user, text ?? string.Empty);
     }
 
@@ -230,7 +234,7 @@ internal static class SlackInbox
         });
 
         using var client = new HttpClient();
-        using var content = new StringContent(payload, Encoding.UTF8, "application/json");
+        using var content = new StringContent(payload, Encoding.UTF8, SlackApi.JsonMediaType);
         using var response = await client.PostAsync(
             $"http://{LoopbackHost}:{port}/session/{sessionId}/message", content);
         response.EnsureSuccessStatusCode();
@@ -240,7 +244,8 @@ internal static class SlackInbox
     {
         var client = new HttpClient();
         client.DefaultRequestHeaders.Authorization =
-            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            new System.Net.Http.Headers.AuthenticationHeaderValue(SlackApi.AuthorizationScheme, token);
+
         return client;
     }
 
@@ -250,12 +255,14 @@ internal static class SlackInbox
             && errorElement.ValueKind is JsonValueKind.String
             ? errorElement.GetString()
             : null;
+
         return slackError ?? $"HTTP {(int)statusCode}";
     }
 
     private static InboxConfig ReadInboxConfig()
     {
         var config = ReadConfig();
+
         return new InboxConfig(
             GetRequiredString(config, "watchChannel"),
             GetRequiredString(config, "botUser"),
@@ -276,6 +283,7 @@ internal static class SlackInbox
                 if (File.Exists(configPath))
                 {
                     using var document = JsonDocument.Parse(File.ReadAllText(configPath));
+
                     return document.RootElement.Clone();
                 }
 

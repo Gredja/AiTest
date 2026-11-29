@@ -14,8 +14,16 @@ internal static class ServeSlack
 {
     private const string ServerName = "slack-local";
     private const string ServerVersion = "1.3.0";
-    private const string SlackApi = "https://slack.com/api";
     private const string DefaultProtocolVersion = "2024-11-05";
+    private const int DefaultChannelLimit = 50;
+    private const int DefaultHistoryLimit = 10;
+    private const int MinLimit = 1;
+    private const int ChannelListMaxLimit = 200;
+    private const int HistoryMaxLimit = 100;
+    private const int JsonRpcParseError = -32700;
+    private const int JsonRpcInternalError = -32603;
+    private const int JsonRpcMethodNotFound = -32601;
+    private const string MissingValueFallback = "none";
 
     private static readonly JsonSerializerOptions _jsonOptions = new()
     {
@@ -34,7 +42,7 @@ internal static class ServeSlack
         {
             // JS trim() strips a leading U+FEFF (BOM some shells prepend to the pipe); .NET Trim() does not
             var trimmed = line.Trim().TrimStart('﻿');
-            if (trimmed.Length == 0)
+            if (string.IsNullOrEmpty(trimmed))
             {
                 continue;
             }
@@ -50,7 +58,7 @@ internal static class ServeSlack
                 {
                     ["jsonrpc"] = "2.0",
                     ["id"] = null,
-                    ["error"] = new JsonObject { ["code"] = -32700, ["message"] = "Parse error" }
+                    ["error"] = new JsonObject { ["code"] = JsonRpcParseError, ["message"] = "Parse error" }
                 });
                 continue;
             }
@@ -73,7 +81,7 @@ internal static class ServeSlack
                         {
                             ["jsonrpc"] = "2.0",
                             ["id"] = ToNode(id.Value),
-                            ["error"] = new JsonObject { ["code"] = -32603, ["message"] = exception.Message }
+                            ["error"] = new JsonObject { ["code"] = JsonRpcInternalError, ["message"] = exception.Message }
                         });
                     }
                 }
@@ -112,29 +120,34 @@ internal static class ServeSlack
                 ["capabilities"] = new JsonObject { ["tools"] = new JsonObject() },
                 ["serverInfo"] = new JsonObject { ["name"] = ServerName, ["version"] = ServerVersion }
             });
+
             return;
         }
 
         if (method == "ping")
         {
             await ReplyAsync(id, new JsonObject());
+
             return;
         }
 
         if (method == "tools/list")
         {
             await ReplyAsync(id, new JsonObject { ["tools"] = BuildToolSchemas() });
+
             return;
         }
 
         if (method == "tools/call")
         {
-            var toolName = message.TryGetProperty("params", out var callParams)
-                           && callParams.ValueKind is JsonValueKind.Object
-                ? callParams.TryGetProperty("name", out var nameElement)
-                    ? nameElement.GetString() ?? string.Empty
-                    : string.Empty
-                : string.Empty;
+            var toolName = string.Empty;
+            if (message.TryGetProperty("params", out var callParams)
+                && callParams.ValueKind is JsonValueKind.Object
+                && callParams.TryGetProperty("name", out var nameElement))
+            {
+                toolName = nameElement.GetString() ?? string.Empty;
+            }
+
             var argumentsElement = callParams.ValueKind is JsonValueKind.Object
                                    && callParams.TryGetProperty("arguments", out var argsElement)
                 ? argsElement
@@ -153,7 +166,7 @@ internal static class ServeSlack
             return;
         }
 
-        await ReplyAsyncError(id, -32601, $"Method not found: {method}");
+        await ReplyAsyncError(id, JsonRpcMethodNotFound, $"Method not found: {method}");
     }
 
     private static async Task<JsonObject> CallToolAsync(string toolName, JsonElement arguments, string? defaultChannel)
@@ -201,7 +214,7 @@ internal static class ServeSlack
 
         if (toolName == "list_channels")
         {
-            var limit = 50;
+            var limit = DefaultChannelLimit;
             if (TryGetProperty(arguments, "limit", out var limitElement)
                 && limitElement.ValueKind is JsonValueKind.Number)
             {
@@ -232,7 +245,7 @@ internal static class ServeSlack
                     "channel is required (channel ID C... — use list_channels to find it)");
             }
 
-            var limit = 10;
+            var limit = DefaultHistoryLimit;
             if (TryGetProperty(arguments, "limit", out var limitElement)
                 && limitElement.ValueKind is JsonValueKind.Number)
             {
@@ -277,8 +290,8 @@ internal static class ServeSlack
     private static async Task<JsonElement> SlackPostAsync(string path, JsonObject payload)
     {
         using var client = CreateSlackClient();
-        var content = new StringContent(payload.ToJsonString(_jsonOptions), Encoding.UTF8, "application/json");
-        using var response = await client.PostAsync($"{SlackApi}{path}", content);
+        var content = new StringContent(payload.ToJsonString(_jsonOptions), Encoding.UTF8, SlackApi.JsonMediaType);
+        using var response = await client.PostAsync($"{SlackApi.BaseUrl}{path}", content);
 
         return await ReadSlackResponseAsync(response, path);
     }
@@ -286,7 +299,7 @@ internal static class ServeSlack
     private static async Task<JsonElement> SlackGetAsync(string pathAndQuery)
     {
         using var client = CreateSlackClient();
-        using var response = await client.GetAsync($"{SlackApi}{pathAndQuery}");
+        using var response = await client.GetAsync($"{SlackApi.BaseUrl}{pathAndQuery}");
 
         return await ReadSlackResponseAsync(response, pathAndQuery);
     }
@@ -301,7 +314,8 @@ internal static class ServeSlack
         }
 
         var client = new HttpClient();
-        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue(SlackApi.AuthorizationScheme, token);
 
         return client;
     }
@@ -326,8 +340,8 @@ internal static class ServeSlack
         if (root.TryGetProperty("needed", out var needed))
         {
             var provided = root.TryGetProperty("provided", out var providedElement)
-                ? providedElement.GetString() ?? "none"
-                : "none";
+                ? providedElement.GetString() ?? MissingValueFallback
+                : MissingValueFallback;
             details = $" (needed: {needed.GetString()}; provided: {provided})";
         }
 
@@ -343,6 +357,7 @@ internal static class ServeSlack
             if (File.Exists(configPath))
             {
                 using var document = JsonDocument.Parse(File.ReadAllText(configPath));
+
                 return document.RootElement.TryGetProperty("defaultChannel", out var channel)
                     ? channel.GetString() ?? string.Empty
                     : string.Empty;
@@ -405,9 +420,9 @@ internal static class ServeSlack
                     ["limit"] = new JsonObject
                     {
                         ["type"] = "integer",
-                        ["description"] = "Maximum number of channels to return (1-200)",
-                        ["minimum"] = 1,
-                        ["maximum"] = 200
+                        ["description"] = $"Maximum number of channels to return ({MinLimit}-{ChannelListMaxLimit})",
+                        ["minimum"] = MinLimit,
+                        ["maximum"] = ChannelListMaxLimit
                     }
                 },
                 ["required"] = new JsonArray()
@@ -431,9 +446,9 @@ internal static class ServeSlack
                     ["limit"] = new JsonObject
                     {
                         ["type"] = "integer",
-                        ["description"] = "Maximum number of messages to return (1-100)",
-                        ["minimum"] = 1,
-                        ["maximum"] = 100
+                        ["description"] = $"Maximum number of messages to return ({MinLimit}-{HistoryMaxLimit})",
+                        ["minimum"] = MinLimit,
+                        ["maximum"] = HistoryMaxLimit
                     }
                 },
                 ["required"] = new JsonArray("channel")
@@ -486,6 +501,7 @@ internal static class ServeSlack
         }
 
         element = default;
+
         return false;
     }
 }
