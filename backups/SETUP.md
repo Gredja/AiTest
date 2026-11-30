@@ -158,6 +158,23 @@ MiMoCode хранит настройки в файле `~/.config/mimocode/mimoc
 `Scripts/mcp-slack/config.json`). Менять его не нужно; при любом изменении — синк
 `backups/mimocode-project.jsonc` в том же коммите.
 
+**Автозагрузка Slack-пайплайна (задача планировщика).** Задача `Gredja Slack Inbox` —
+локальное состояние машины, в репо её нет: на новом компьютере зарегистрируй её один раз
+(путь к клону подставь свой):
+
+```powershell
+Register-ScheduledTask -TaskName 'Gredja Slack Inbox' `
+  -Action (New-ScheduledTaskAction -Execute 'powershell.exe' `
+    -Argument '-NoProfile -ExecutionPolicy Bypass -File "D:\path\to\Gredja\Scripts\start-slack-inbox.ps1"') `
+  -Trigger (New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME)
+```
+
+После регистрации при каждом входе в Windows сам стартует `start-slack-inbox.ps1`
+(sync-secrets → `mimo serve` → поллер `slack-inbox`); без задачи пайплайн запускается
+вручную — шаг «Старт сессии» (раздел ниже). Настройки пайплайна лежат в том же
+трекинговом `Scripts/mcp-slack/config.json` (нестрочные ключи `watchChannel`,
+`servePort`, `pollSeconds`, `autoAck` уже проставлены в репо — менять не нужно).
+
 ---
 
 ## Часть 4. Секреты (Infisical)
@@ -302,7 +319,7 @@ Gredja/
 ├── E2E/                          # E2E тесты (цепочки связей)
 ├── Ui/                           # UI-тесты (Playwright + Chromium, storageState); Ui/moodledemo/ — Moodle demo (мультиязычность, anonymous, категория MoodleDemo)
 ├── AllureAdapter/                  # Allure-адаптер
-├── Scripts/                      # Скрипты (Tools/ — C#-консольный проект `dotnet run --project Scripts/Tools`: validate-skill (структурный линтер скиллов), locator-dump (one-shot CDP-дамп локаторов), slack-inbox (поллер Slack-канала → инъекция human-сообщений в живую сессию через `mimo serve`, sessionID опционален — без него сам выбирает свежую основную сессию; авто-подтверждение доставки в канал при `autoAck`); start-slack-inbox.ps1 — идемпотентный запуск всего пайплайна (secrets → serve → поллер), зарегистрирован задачей планировщика «Gredja Slack Inbox» на вход в Windows; без node/python. Остальное: allure-report, test-coverage, install-playwright, moodledemo-discover-langs, normalize-eol, validate-skill-report (валидатор JSON-контракта gen-скиллов), slack-notify-run (GitHub Actions → Slack), mcp-slack/ — конфиг локального Slack MCP-сервера)
+├── Scripts/                      # Скрипты (Tools/ — C#-консольный проект `dotnet run --project Scripts/Tools`: validate-skill (структурный линтер скиллов), locator-dump (one-shot CDP-дамп локаторов), slack-inbox (поллер Slack-канала → инъекция human-сообщений в живую сессию через `mimo serve`, sessionID опционален — без него сам выбирает свежую основную сессию; авто-подтверждение доставки в канал при `autoAck`); start-slack-inbox.ps1 — идемпотентный запуск всего пайплайна (secrets → serve → поллер), автозапуск — задача «Gredja Slack Inbox», её регистрация на новой машине описана в §3.2; без node/python. Остальное: allure-report, test-coverage, install-playwright, moodledemo-discover-langs, normalize-eol, validate-skill-report (валидатор JSON-контракта gen-скиллов), slack-notify-run (GitHub Actions → Slack), mcp-slack/ — конфиг локального Slack MCP-сервера)
 ├── Rules/                        # Правила кодирования
 ├── Gredja.slnx                   # Решение — все dotnet-команды идут через него
 ├── documentation/                # Документация
