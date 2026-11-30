@@ -88,6 +88,7 @@ Gredja/
 │   └── TESTING_PLAYBOOK.md       # portable project-agnostic testing playbook (EN) — methodology deltas folded at every commit
 └── backups/
     ├── SETUP.md
+    ├── SETUP-CHECKLIST.md          # fast-track: 10-step onboarding checklist (RU, links to SETUP.md)
     └── mimocode-project.jsonc
 ```
 
