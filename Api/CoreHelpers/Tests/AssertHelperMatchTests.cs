@@ -82,21 +82,21 @@ public class AssertHelperMatchTests
 
     private sealed class Request
     {
-        public string? Title { get; init; }
-        public int? Id { get; init; }
-        public string? Extra { get; init; }
-        public Payload? Payload { get; init; }
+        public string? Title { get; set; }
+        public int? Id { get; set; }
+        public string? Extra { get; set; }
+        public Payload? Payload { get; set; }
     }
 
     private sealed class Response
     {
-        public string? Title { get; init; }
-        public int? Id { get; init; }
-        public Payload? Payload { get; init; }
+        public string? Title { get; set; }
+        public int? Id { get; set; }
+        public Payload? Payload { get; set; }
     }
 
     private sealed class Payload
     {
-        public int Count { get; init; }
+        public int Count { get; set; }
     }
 }

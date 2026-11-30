@@ -1,4 +1,4 @@
-﻿using Core.Config;
+using Core.Config;
 using Core.Generators.GitHub;
 using Core.Helpers;
 using Core.Helpers.GitHub;
@@ -73,8 +73,8 @@ public abstract class GitHubE2ETestBase : GitHubTestBase
             () => Get<List<BranchModelResponse>>(GitHubEndpoints.RepoBranches, TestRepoParam()),
             response => response.StatusCode == HttpStatusCode.OK
                 && (isPresent
-                    ? response.Data!.Any(item => item.Name == branchName)
-                    : response.Data!.All(item => item.Name != branchName)));
+                    ? response.Data!.Any(branch => branch.Name == branchName)
+                    : response.Data!.All(branch => branch.Name != branchName)));
 
         var verb = isPresent ? "appear in" : "leave";
         result.IsSuccess.Should().BeTrue(

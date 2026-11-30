@@ -15,6 +15,7 @@ A comment that explains WHAT the code does means the code needs refactoring, not
 - **Regex** — extract pattern to `private static readonly Regex` field with `RegexOptions.Compiled`; never inline in test assertions
 - **TODO** — during development only, must be removed before merge to main
 - **Non-obvious WHY** — workaround for a specific bug, hidden business constraint
+- **Dated live-dump proof comments in Page classes** — the sanctioned exception to "no provenance at locators": `Rules/localization-testing.md` L-LOC-1 and `Rules/ui-testing.md` mandate a comment recording the dump date + why no role/name path exists, next to the structural selector it proves
 
 ## What NOT to comment
 
@@ -23,7 +24,7 @@ A comment that explains WHAT the code does means the code needs refactoring, not
 - TODO/FIXME without context (allowed during development, must have context)
 - AAA blocks (Arrange/Act/Assert) — structure speaks for itself
 - Section dividers (`// ====`) — noise
-- Provenance notes next to locators (`verified 2026-…`) — the Observable Behaviour owns that
+- Provenance notes next to locators (`verified 2026-…`) — the Observable Behaviour owns that (exception: the dated live-dump proof comment mandated by L-LOC-1, see "When comments ARE needed")
 
 ## Decision procedure (before keeping a comment)
 

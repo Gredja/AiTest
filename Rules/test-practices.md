@@ -81,14 +81,14 @@ Run artifacts accumulate without bound — every mechanism MUST be wired to the 
 
 When adding or changing endpoints, keep these documents in sync:
 - `documentation/{Service}ObservableBehaviour.md` — source of truth for test design (fields, types, negatives)
-- `documentation/{Service}TestPlan.md` — coverage tracking (which endpoints have tests, status); GitHub has no TestPlan file — its durable status doc is `documentation/GitHubTestingStructure.md`
+- `documentation/{Service}TestPlan.md` — coverage tracking (which endpoints have tests, status); GitHub has no TestPlan file — its durable status doc is `documentation/GitHubTestingStructure.md`; GitHubUi status lives in `GitHubUiObservableBehaviour.md` + `Rules/ui-testing.md`; MoodleDemo status lives in `MoodleObservableBehaviour.md`
 - `Rules/*.md` — shared rules for all services (assertions, patterns, cleanup)
 - If Observable Behaviour changes → update Test Plan status; if Test Plan adds endpoints → update Observable Behaviour
 - **One canonical source per guidance topic**: test-generation instructions live ONLY in
   `.mimocode/skills/*` — never create parallel prompt libraries (they silently drift;
   `Prompts/` was deleted for this reason)
 - **Risk coverage** — every Top-3 risk from `{Service}TestPlan.md` / `{Service}TestingStructure.md` must map to ≥1 test case; an uncovered risk is a coverage gap (found this way: PSD2 SCA risk had no test case — see `documentation/Katas/01-test-cases.md`)
-- **`[Description]` numbering = OB section numbers.** The number prefix in `[Description("N.M …")]` MUST match the Observable Behaviour section the test covers (`Description("17.2 …")` → OB §17.2). E2E scenario tests use the reserved prefix `E2E-N` (documented in the service's TestingStructure or OB). When adding a new test: look up the OB section number, never invent a free-running sequence. Known legacy drift in older GitHub/JP groups is tolerated until a dedicated renumber pass — do not expand the drift. Tolerated groups (as of 2026-11-21, so audits stop re-flagging them): GitHub `GetRateLimitTests` (6.1→§16), `GetIssuesTests` (3.1→§6), `GetPullRequestsTests` (5.1→§9), `GetPublicReposTests` (8.1→§2), `CreatePostTests` JP (4.1→§19) and the JP per-resource numbering vs the TestPlan inventory.
+- **`[Description]` numbering = OB section numbers.** The number prefix in `[Description("N.M …")]` MUST match the Observable Behaviour section the test covers (`Description("17.2 …")` → OB §17.2). E2E scenario tests use the reserved prefix `E2E-N` (documented in the service's TestingStructure or OB). When adding a new test: look up the OB section number, never invent a free-running sequence. Known legacy drift in older JP groups is tolerated until a dedicated renumber pass — do not expand the drift. Tolerated groups (as of 2026-11-27): `CreatePostTests` JP (4.1→§19) and the JP per-resource numbering vs the TestPlan inventory. (The GitHub legacy groups — GetRateLimit 6.x, GetIssues 3.x, GetPullRequests 5.x, GetPublicRepos 8.x — were renumbered to their OB sections on 2026-11-27; any new GitHub drift is re-flagged by audits.)
 
 ## Seed methodology for test generation
 

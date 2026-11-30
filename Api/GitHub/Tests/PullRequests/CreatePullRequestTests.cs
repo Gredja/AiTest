@@ -43,6 +43,8 @@ public class CreatePullRequestTests : GitHubTestBase
 
         _createdPullRequests.Add((pullNumber, headBranch, baseBranch));
 
+        // ShouldMatchRequest cannot map request Head → response head.ref (documented
+        // nested-shape exception, Rules/assertions.md) — explicit title/state echo below
         var readBack = await Get<PullRequestModelResponse>(GitHubEndpoints.RepoPullRequestById,
             PullParams(pullNumber));
 

@@ -45,12 +45,9 @@ internal sealed class PullsPage(IPage page)
             },
             found => found);
 
-    private async Task<int?> GetTabCountAsync(string tabName)
-    {
-        var text = await _tabLinks.Filter(new() { HasTextString = tabName }).First.TextContentAsync();
-
-        return TabCountParserHelper.Parse(text);
-    }
+    private async Task<int?> GetTabCountAsync(string tabName) =>
+        TabCountParserHelper.Parse(
+            await _tabLinks.Filter(new() { HasTextString = tabName }).First.TextContentAsync());
 
     internal async Task ClickNewPullRequestAsync()
     {

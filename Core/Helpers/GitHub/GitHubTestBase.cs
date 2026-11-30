@@ -67,9 +67,25 @@ public abstract class GitHubTestBase : GitHubRequestHelper
         pending.ShouldHaveStatusCode(HttpStatusCode.OK);
 
         foreach (var stale in pending.Data!
-                     .Where(item => item.Invitee.Login == TestConfig.GitHubCollaboratorUser))
+                     .Where(invitation => invitation.Invitee.Login == TestConfig.GitHubCollaboratorUser))
         {
             await CleanupInvitationAsync(stale.Id);
+        }
+    }
+
+    // A leftover accepted membership (invites can be accepted outside the suite) flips the
+    // create-invitation status from 201 to 204 — remove it before the run (OB §28b ceiling)
+    protected async Task RemoveAcceptedCollaboratorAsync()
+    {
+        var collaborators = await Get<List<CollaboratorModelResponse>>(
+            GitHubEndpoints.RepoCollaborators, TestRepoParam());
+        collaborators.ShouldHaveStatusCode(HttpStatusCode.OK);
+
+        if (collaborators.Data!.Any(user => user.Login == TestConfig.GitHubCollaboratorUser))
+        {
+            var removed = await Delete<object>(GitHubEndpoints.RepoCollaboratorByUsername,
+                [.. TestRepoParam(), .. GitHubParamHelper.UsernameParam(TestConfig.GitHubCollaboratorUser)]);
+            removed.ShouldHaveStatusCode(HttpStatusCode.NoContent);
         }
     }
 

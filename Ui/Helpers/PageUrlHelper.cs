@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Ui.Helpers;
 
 internal static class PageUrlHelper
@@ -9,6 +11,8 @@ internal static class PageUrlHelper
         var lastSlash = path.LastIndexOf('/');
         var lastSegment = lastSlash >= 0 ? path[(lastSlash + 1)..] : path;
 
-        return int.TryParse(lastSegment, out var number) ? number : null;
+        return int.TryParse(lastSegment, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
+            ? number
+            : null;
     }
 }

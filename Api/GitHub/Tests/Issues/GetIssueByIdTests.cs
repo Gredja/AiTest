@@ -37,7 +37,7 @@ public class GetIssueByIdTests : GitHubTestBase
 
     [Test]
     [Category("HealthCheck")]
-    [Description("10.1 GET /repos/{owner}/{repo}/issues/{number} returns 200 OK")]
+    [Description("7.1 GET /repos/{owner}/{repo}/issues/{number} returns 200 OK")]
     public async Task GetIssueById_ReturnsOk()
     {
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
@@ -48,7 +48,7 @@ public class GetIssueByIdTests : GitHubTestBase
 
     [Test]
     [Category("ContractCheck")]
-    [Description("10.2 Response matches expected contract")]
+    [Description("7.2 Response matches expected contract")]
     public async Task GetIssueById_ResponseMatchesContract()
     {
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
@@ -61,7 +61,7 @@ public class GetIssueByIdTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("10.3 Response has valid issue fields")]
+    [Description("7.3 Response has valid issue fields")]
     public async Task GetIssueById_HasValidFields()
     {
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
@@ -73,7 +73,7 @@ public class GetIssueByIdTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("10.4 Non-existent issue returns 404")]
+    [Description("7.4 Non-existent issue returns 404")]
     public async Task GetIssueById_NonExistentIssue_ReturnsNotFound()
     {
         var issues = await Get<List<IssueModelResponse>>(GitHubEndpoints.RepoIssues,
@@ -91,7 +91,7 @@ public class GetIssueByIdTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("10.5 Issue number 0 returns 404")]
+    [Description("7.5 Issue number 0 returns 404")]
     public async Task GetIssueById_ZeroIssueNumber_ReturnsNotFound()
     {
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
@@ -102,7 +102,7 @@ public class GetIssueByIdTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("10.6 Negative issue number returns 404")]
+    [Description("7.6 Negative issue number returns 404")]
     public async Task GetIssueById_NegativeIssueNumber_ReturnsNotFound()
     {
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
@@ -113,7 +113,7 @@ public class GetIssueByIdTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("10.7 Title matches expected issue")]
+    [Description("7.7 Title matches expected issue")]
     public async Task GetIssueById_TitleIsNotEmpty()
     {
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
@@ -125,23 +125,23 @@ public class GetIssueByIdTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("10.8 Repeated calls return same data")]
+    [Description("7.8 Repeated calls return same data")]
     public async Task GetIssueById_RepeatedCalls_ReturnSameData()
     {
-        var response1 = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
+        var firstResponse = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
             [.. TestRepoParam(), .. IssueNumberParam(ExistingIssueNumber)]);
-        var response2 = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
+        var secondResponse = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
             [.. TestRepoParam(), .. IssueNumberParam(ExistingIssueNumber)]);
 
-        response1.ShouldHaveStatusCode(HttpStatusCode.OK);
-        response2.ShouldHaveStatusCode(HttpStatusCode.OK);
-        response1.Data!.Id.Should().Be(response2.Data!.Id);
-        response1.Data!.Title.Should().Be(response2.Data!.Title);
+        firstResponse.ShouldHaveStatusCode(HttpStatusCode.OK);
+        secondResponse.ShouldHaveStatusCode(HttpStatusCode.OK);
+        firstResponse.Data!.Id.Should().Be(secondResponse.Data!.Id);
+        firstResponse.Data!.Title.Should().Be(secondResponse.Data!.Title);
     }
 
     [Test]
     [Category("Negative")]
-    [Description("10.9 Non-numeric issue number returns 404")]
+    [Description("7.9 Non-numeric issue number returns 404")]
     public async Task GetIssueById_InvalidSegment_ReturnsNotFound()
     {
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
@@ -152,7 +152,7 @@ public class GetIssueByIdTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("10.10 Issue number int.MaxValue returns 404")]
+    [Description("7.10 Issue number int.MaxValue returns 404")]
     public async Task GetIssueById_IntMaxIssueNumber_ReturnsNotFound()
     {
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
@@ -163,7 +163,7 @@ public class GetIssueByIdTests : GitHubTestBase
 
     [Test]
     [Category("Smoke")]
-    [Description("10.11 Content-Type is application/json")]
+    [Description("7.11 Content-Type is application/json")]
     public async Task GetIssueById_ContentTypeIsJson()
     {
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
@@ -175,7 +175,7 @@ public class GetIssueByIdTests : GitHubTestBase
 
     [Test]
     [Category("Performance")]
-    [Description("10.12 Response time < 5 seconds")]
+    [Description("7.12 Response time < 5 seconds")]
     public async Task GetIssueById_ResponseTimeIsAcceptable()
     {
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();

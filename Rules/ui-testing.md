@@ -5,6 +5,7 @@
 ```
 Ui/
 ├── Ui.csproj                     # Microsoft.Playwright + NUnit, refs Core + AllureAdapter
+├── AllureGlobalSetup.cs          # [SetUpFixture] → AllureSkippedTestWriterHelper
 ├── AssemblyInfo.cs               # Parallelizable(None) — sequential: fixtures share one storageState
 ├── TestReportSetup.cs            # [SetUpFixture] — duplicated per test assembly (P2.3)
 ├── Helpers/                      # project-level helpers (Helper suffix): RetryHelper, PageUrlHelper, TabCountParserHelper, UiTimeout + moodledemo utilities
@@ -74,6 +75,7 @@ Ui/
 ## Artifacts
 
 - On failure the fixture saves `TestResults/ui-artifacts/{test-name}.png` (full page) and `.zip` (Playwright trace with snapshots)
+- Trace zips of signed-in contexts can embed session `Cookie` headers — treat `ui-artifacts` as confidential: keep them local, never share or upload traces from authed runs (audit 2026-11-29)
 - `TestResults/` is covered by the existing age-based cleanup (7 days) — no new registration needed; the directory is gitignored
 - Tests never encode screenshot/trace calls — that is fixture code
 - Triage order: failure message in `%TEMP%\GredjaTestRun\test-results-*.log` → `.png`/`.zip` in `TestResults/ui-artifacts/` → `trace.trace` inside the zip (action timeline + DOM snapshot around every click)

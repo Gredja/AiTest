@@ -1,4 +1,4 @@
-﻿using Core.Models.GitHub;
+using Core.Models.GitHub;
 using Core.Generators;
 using Core.Generators.GitHub;
 using Core.Config;
@@ -44,8 +44,10 @@ public class CommentChainTests : GitHubE2ETestBase
             IssueParams(issueNumber));
         comments.ShouldHaveStatusCode(HttpStatusCode.OK);
         comments.Data.Should().HaveCount(ChainLength, "fresh issue must contain exactly the created comments");
-        comments.Data!.Select(comment => comment.Body).Should().Equal(createdBodies,
-            "comments must come back in creation order (created_at ascending, OB §8)");
+        comments.Data!.Select(comment => comment.Id).Should().BeInAscendingOrder(
+            "comments must come back in creation order (id ascending — created_at seconds can tie, OB §8)");
+        comments.Data.Select(comment => comment.Body).Should().BeEquivalentTo(createdBodies,
+            "chain bodies must match the created set");
         comments.Data.Select(comment => comment.Id).Should().OnlyHaveUniqueItems();
     }
 

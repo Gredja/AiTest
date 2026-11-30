@@ -1,4 +1,4 @@
-﻿using Core.Models.GitHub;
+using Core.Models.GitHub;
 using Core.Generators.GitHub;
 using Core.Config;
 using Core.Helpers;
@@ -34,7 +34,7 @@ public class IssueLifecycleTests : GitHubE2ETestBase
         var comments = await Get<List<CommentModelResponse>>(GitHubEndpoints.RepoIssueComments,
             IssueParams(created.Number));
         comments.ShouldHaveStatusCode(HttpStatusCode.OK);
-        comments.Data.Should().Contain(existing => existing.Id == comment.Id,
+        comments.Data.Should().Contain(createdComment => createdComment.Id == comment.Id,
             "created comment must be reachable via its issue's comments endpoint");
 
         await PatchIssueStateAsync(created.Number, GitHubEndpoints.StateClosed);

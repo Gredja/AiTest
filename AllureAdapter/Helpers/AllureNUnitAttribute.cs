@@ -68,7 +68,7 @@ public class AllureNUnitAttribute : Attribute, ITestAction
             return;
         }
 
-        lock (containerInfo.Children)
+        lock (containerInfo.Sync)
         {
             if (containerInfo.Children.Contains(uuid))
             {
@@ -79,7 +79,8 @@ public class AllureNUnitAttribute : Attribute, ITestAction
 
             // snapshot and file write under the same lock — a parallel writer would
             // otherwise overwrite the container file from a stale snapshot and drop
-            // the newer child uuid
+            // the newer child uuid (I/O stays inside deliberately: correctness beats
+            // the micro-critical-section; moving it out needs per-container versioning)
             var container = AllureTestResultBuilderHelper.BuildContainer(
                 containerUuid, containerInfo.Name, containerInfo.Children.ToList());
             AllureJsonWriterHelper.WriteContainerFile(_resultsDir, containerUuid, container);

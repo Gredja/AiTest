@@ -1,4 +1,4 @@
-﻿using Core.Models.GitHub;
+using Core.Models.GitHub;
 using Core.Generators;
 using Core.Generators.GitHub;
 using Core.Config;
@@ -55,7 +55,7 @@ public class FailedWriteTests : GitHubE2ETestBase
 
         var branches = await Get<List<BranchModelResponse>>(GitHubEndpoints.RepoBranches, TestRepoParam());
         branches.ShouldHaveStatusCode(HttpStatusCode.OK);
-        branches.Data.Should().Contain(item => item.Name == branchName,
+        branches.Data.Should().Contain(branch => branch.Name == branchName,
             "failed PR create must leave the source branch intact");
     }
 

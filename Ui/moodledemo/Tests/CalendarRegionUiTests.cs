@@ -13,7 +13,6 @@ public class CalendarRegionUiTests : MoodledemoTestBase
     // subpixel rounding allowance when comparing scrollWidth vs clientWidth
     private const long OverflowTolerancePx = 5;
 
-    // the controls text must contain a four-digit year (e.g. "2026")
     private static readonly Regex _fourDigitYearPattern = new(@"\d{4}", RegexOptions.Compiled);
 
     private static IEnumerable<TestCaseData> CalendarCases()

@@ -18,7 +18,11 @@ public class CreateInvitationTests : GitHubTestBase
     private readonly List<long> _createdInvitationIds = [];
 
     [OneTimeSetUp]
-    public async Task OneTimeSetUp() => await NormalizePendingCollaboratorInvitationsAsync();
+    public async Task OneTimeSetUp()
+    {
+        await NormalizePendingCollaboratorInvitationsAsync();
+        await RemoveAcceptedCollaboratorAsync();
+    }
 
     [Test]
     [Category("HealthCheck")]
@@ -44,7 +48,7 @@ public class CreateInvitationTests : GitHubTestBase
             CollaboratorGenerator.Create(GitHubEndpoints.PermissionPull),
             [.. TestRepoParam(), .. UsernameParam(TestConfig.GitHubCollaboratorUser)]);
 
-        invite.ShouldHaveStatusCode(HttpStatusCode.UnprocessableEntity);
+        invite.ShouldHaveError(HttpStatusCode.UnprocessableEntity, GitHubErrors.ValidationFailed);
     }
 
     [Test]

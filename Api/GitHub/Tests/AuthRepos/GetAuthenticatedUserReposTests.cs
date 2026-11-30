@@ -1,4 +1,4 @@
-﻿using Core.Models.GitHub;
+using Core.Models.GitHub;
 using Core.Config;
 using Core.Helpers;
 using Core.Helpers.GitHub;
@@ -15,7 +15,7 @@ public class GetAuthenticatedUserReposTests : GitHubTestBase
 {
     [Test]
     [Category("HealthCheck")]
-    [Description("9.1 GET /user/repos returns 200 OK")]
+    [Description("5.1 GET /user/repos returns 200 OK")]
     public async Task GetAuthenticatedUserRepos_ReturnsOk()
     {
         var response = await Get<List<RepositoryModelResponse>>(GitHubEndpoints.AuthenticatedUserRepos);
@@ -25,7 +25,7 @@ public class GetAuthenticatedUserReposTests : GitHubTestBase
 
     [Test]
     [Category("ContractCheck")]
-    [Description("9.2 Response matches expected contract")]
+    [Description("5.2 Response matches expected contract")]
     public async Task GetAuthenticatedUserRepos_ResponseMatchesContract()
     {
         var response = await Get<List<RepositoryModelResponse>>(GitHubEndpoints.AuthenticatedUserRepos);
@@ -37,7 +37,7 @@ public class GetAuthenticatedUserReposTests : GitHubTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("9.3 Each authenticated user repo has valid fields")]
+    [Description("5.3 Each authenticated user repo has valid fields")]
     public async Task GetAuthenticatedUserRepos_HasValidFields()
     {
         var response = await Get<List<RepositoryModelResponse>>(GitHubEndpoints.AuthenticatedUserRepos);
@@ -49,7 +49,7 @@ public class GetAuthenticatedUserReposTests : GitHubTestBase
 
     [Test]
     [Category("Smoke")]
-    [Description("9.4 Pagination with per_page=5 returns at most 5 repos")]
+    [Description("5.4 Pagination with per_page=5 returns at most 5 repos")]
     public async Task GetAuthenticatedUserRepos_PaginationWorks()
     {
         var response = await Get<List<RepositoryModelResponse>>(GitHubEndpoints.AuthenticatedUserRepos,
@@ -61,7 +61,7 @@ public class GetAuthenticatedUserReposTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("9.5 Invalid token returns 401")]
+    [Description("5.5 Invalid token returns 401")]
     public async Task GetAuthenticatedUserRepos_InvalidToken_ReturnsUnauthorized()
     {
         var response = await ExecuteWithAuthorization(
@@ -72,7 +72,7 @@ public class GetAuthenticatedUserReposTests : GitHubTestBase
 
     [Test]
     [Category("Performance")]
-    [Description("9.6 Response time < 5 seconds")]
+    [Description("5.6 Response time < 5 seconds")]
     public async Task GetAuthenticatedUserRepos_ResponseTimeIsAcceptable()
     {
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -84,7 +84,7 @@ public class GetAuthenticatedUserReposTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("9.7 Missing authorization returns 401")]
+    [Description("5.7 Missing authorization returns 401")]
     public async Task GetAuthenticatedUserRepos_NoAuth_ReturnsUnauthorized()
     {
         var response = await ExecuteWithAuthorization(

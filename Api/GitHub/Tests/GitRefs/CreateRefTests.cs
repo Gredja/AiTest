@@ -158,7 +158,7 @@ public class CreateRefTests : GitHubTestBase
             GitHubEndpoints.RepoGitRefs,
             GitRefGenerator.Create(refName, _baseSha), TestRepoParam());
 
-        second.ShouldHaveStatusCode(HttpStatusCode.UnprocessableEntity);
+        second.ShouldHaveError(HttpStatusCode.UnprocessableEntity, GitHubErrors.ReferenceExists);
     }
 
     [Test]

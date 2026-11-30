@@ -81,12 +81,12 @@ public class AssertHelperFieldsTests
     private sealed class Entity
     {
         [PositiveId]
-        public int Id { get; init; }
+        public int Id { get; set; }
 
         [RequiredField]
-        public string? Name { get; init; }
+        public string? Name { get; set; }
 
         [ValueRange(MinimumScore, MaximumScore)]
-        public int Score { get; init; }
+        public int Score { get; set; }
     }
 }
