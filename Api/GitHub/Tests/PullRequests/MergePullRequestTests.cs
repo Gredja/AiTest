@@ -82,13 +82,18 @@ public class MergePullRequestTests : GitHubTestBase
 
         _createdPullRequests.Add((pullNumber, headBranch, baseBranch));
 
-        var merged = await Put<Dictionary<string, object>, object>(
-            GitHubEndpoints.RepoPullRequestMerge,
-            new Dictionary<string, object>(),
-            PullParams(pullNumber));
+        // Same settle-race as 23.1: an immediate PUT can return a transient 405 before the
+        // fresh PR becomes mergeable — poll until 200, then assert the content type
+        var merged = await WaitHelper.WaitUntilAsync(
+            () => Put<Dictionary<string, object>, object>(
+                GitHubEndpoints.RepoPullRequestMerge,
+                new Dictionary<string, object>(),
+                PullParams(pullNumber)),
+            response => response.StatusCode == HttpStatusCode.OK);
 
-        merged.ShouldHaveStatusCode(HttpStatusCode.OK);
-        merged.ContentType.Should().Contain(AssertHelper.JsonContentType);
+        merged.IsSuccess.Should().BeTrue(
+            $"merge must return 200 once mergeable; elapsed {merged.Elapsed}, attempts {merged.Attempts}, last status {merged.LastValue?.StatusCode}");
+        merged.LastValue!.ContentType.Should().Contain(AssertHelper.JsonContentType);
     }
 
     [Test]
