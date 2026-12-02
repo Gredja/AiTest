@@ -77,7 +77,7 @@ Full definitions and rules: `Rules/categories.md`. One service category on class
 - Response time < 5s
 
 **Negative:**
-- Non-existent id (maxId + 1) → 404 with `message` (string: "Not Found") (active)
+- Non-existent id (maxId + 1) → 404, empty JSON object body `{}` — no `message` field (live probe 2026-12-01; earlier OB claim of `message: "Not Found"` was false)
 - id = 0 → 404 (active)
 - Negative id (-1) → 404 (active)
 - Non-numeric id (`/posts/abc`) → 404 (active)
