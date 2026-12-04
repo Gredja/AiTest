@@ -640,7 +640,7 @@ All write operations target the sandbox repo `Gredja/AiTest`. Require `Authoriza
 
 **Negative:**
 - No auth → 401
-- Missing required fields → 422 Unprocessable Entity
+- Missing required fields → 422 Unprocessable Entity (per-field probes 2026-12-03: missing `title` / `head` / `base` → 422, empty body)
 - `head` branch does not exist → 404 or 422
 - `base` branch does not exist → 422
 - `head` = `base` → 422 Unprocessable Entity
@@ -697,7 +697,7 @@ All write operations target the sandbox repo `Gredja/AiTest`. Require `Authoriza
 
 **Negative:**
 - No auth → 401
-- Missing required fields → 422
+- Missing required fields → 422 (per-field probes 2026-12-03: missing `ref` / missing `sha` / empty body → 422)
 - `sha` does not exist → 422 Unprocessable Entity
 - `ref` already exists → 422 with validation error ("Reference already exists")
 
