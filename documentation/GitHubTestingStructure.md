@@ -26,7 +26,7 @@
 | 15 | **Search API** | GET /search/repositories, /search/issues, /search/users (OB §29–29b) | Done (30 tests) |
 | 16 | **Deepening & gotchas** | GET /git/ref/{ref} (§26a), POST /git/trees (§26b), POST /git/blobs (§26c, dedicated tests since 2026-11-04), git/commits (§27), issues-include-PRs, comments order, rate-limit headers, merged_at null | Done (33 tests — §26a–§27 groups) |
 
-**Total:** 495 GitHub API tests live (`dotnet test --filter "Category=GitHub"` — read-only + single-write + negatives + gotchas across ~29 endpoint groups), 10 E2E scenario chains and 45 UI tests. CI: required PR-gate (`format` + `HealthCheck`) + nightly informational two-pass (`Rules/git.md` → CI). Thin-fixture deepening (search/invitations/repos-no-route/git-commit: contract + count-consistency + content-type + auth negatives) closed 2026-10-26; negative-floor program (priority batch + follow-up batch: +45 tests, all 48 fixtures at floor or with documented ceiling) closed 2026-11-02 (§7); release-by-id + DELETE release + git-blob dedicated tests (OB §15e–15f, §26c — the two endpoints the coverage report flagged as untested) added 2026-11-04 (+25 tests, live-probed first). The UI expansion to 44 tests was closed on 2026-10-19 (`.mimocode/plans/github-test-expansion.md` completed and deleted; since grown to 45).
+**Total:** 498 GitHub API tests live (`dotnet test --filter "Category=GitHub"` — read-only + single-write + negatives + gotchas across ~29 endpoint groups), 10 E2E scenario chains and 45 UI tests. CI: required PR-gate (`format` + `HealthCheck`) + nightly informational two-pass (`Rules/git.md` → CI). Thin-fixture deepening (search/invitations/repos-no-route/git-commit: contract + count-consistency + content-type + auth negatives) closed 2026-10-26; negative-floor program (priority batch + follow-up batch: +45 tests, all 48 fixtures at floor or with documented ceiling) closed 2026-11-02 (§7); release-by-id + DELETE release + git-blob dedicated tests (OB §15e–15f, §26c — the two endpoints the coverage report flagged as untested) added 2026-11-04 (+25 tests, live-probed first). Missing-field per-property negatives for `POST /pulls` (`title`/`base`) and `POST /git/refs` (`ref`) added 2026-12-03 (+3 tests, live-probed 422 first). The UI expansion to 44 tests was closed on 2026-10-19 (`.mimocode/plans/github-test-expansion.md` completed and deleted; since grown to 45).
 
 ## 2. Out of Scope
 
@@ -106,7 +106,7 @@ The reserved `E2E-N` prefixes in `[Description]` (`Rules/test-practices.md` → 
 
 Rule: `Rules/test-practices.md` Step 4 — ≥5 active negatives per endpoint; mock-API exception + ceiling rule apply when distinct useful failure modes are exhausted (live probes 2026-11-02).
 
-**Coverage (2026-11-29 recount — counters measured on the working tree): 52 / 52 fixtures accounted for — 35 at floor + 17 with a documented ceiling; 235 active negatives of 495 GitHub API tests (Api-only, matches the §1 total).**
+**Coverage (2026-12-03 recount — counters measured on the working tree): 52 / 52 fixtures accounted for — 35 at floor + 17 with a documented ceiling; 238 active negatives of 498 GitHub API tests (Api-only, matches the §1 total).**
 
 ### Fixtures at floor (35)
 
@@ -114,7 +114,7 @@ Rule: `Rules/test-practices.md` Step 4 — ≥5 active negatives per endpoint; m
 |---|---:|---|---:|---|---:|
 | AuthNegative | 5 | CreateComment | 5 | CreateGitBlob | 6 |
 | CreateGitCommit | 5 | CreateGitTree | 5 | CreateInvitation | 5 |
-| CreateIssueNegative | 6 | CreatePullRequest | 7 | CreateRef | 6 |
+| CreateIssueNegative | 6 | CreatePullRequest | 9 | CreateRef | 7 |
 | DeleteComment | 5 | DeleteInvitation | 5 | DeleteRef | 5 |
 | DeleteRelease | 5 | GetBranchByName | 5 | GetCollaboratorPermission | 5 |
 | GetCommits | 5 | GetContributors | 5 | GetIssueById | 5 |

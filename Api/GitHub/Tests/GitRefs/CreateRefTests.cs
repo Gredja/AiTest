@@ -143,7 +143,20 @@ public class CreateRefTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("25.8 Duplicate ref returns 422")]
+    [Description("25.8 Missing ref returns 422")]
+    public async Task CreateRef_MissingRef_Returns422()
+    {
+        var response = await Post<Dictionary<string, object>, GitRefModelResponse>(
+            GitHubEndpoints.RepoGitRefs,
+            new Dictionary<string, object> { [JsonFields.Sha] = _baseSha },
+            TestRepoParam());
+
+        response.ShouldHaveStatusCode(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Test]
+    [Category("Negative")]
+    [Description("25.9 Duplicate ref returns 422")]
     public async Task CreateRef_DuplicateRef_Returns422()
     {
         var refName = $"{BranchPrefix}{DataGenerator.RandomString(RandomNameLength)}";
@@ -163,7 +176,7 @@ public class CreateRefTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("25.9 Non-existent repo returns 404")]
+    [Description("25.10 Non-existent repo returns 404")]
     public async Task CreateRef_NonExistentRepo_ReturnsNotFound()
     {
         var refName = $"{BranchPrefix}{DataGenerator.RandomString(RandomNameLength)}";
@@ -177,7 +190,7 @@ public class CreateRefTests : GitHubTestBase
 
     [Test]
     [Category("Performance")]
-    [Description("25.10 Created ref becomes visible within max response time")]
+    [Description("25.11 Created ref becomes visible within max response time")]
     public async Task CreateRef_RecordVisibleWithinTimeLimit()
     {
         var refName = $"{BranchPrefix}{DataGenerator.RandomString(RandomNameLength)}";

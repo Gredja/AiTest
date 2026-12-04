@@ -16,6 +16,7 @@ public static class JsonFields
     public const string Expired = "expired";
     public const string ForksCount = "forks_count";
     public const string FullName = "full_name";
+    public const string Head = "head";
     public const string HtmlUrl = "html_url";
     public const string IncompleteResults = "incomplete_results";
     public const string Labels = "labels";
@@ -35,7 +36,9 @@ public static class JsonFields
     public const string PullRequest = "pull_request";
     public const string Q = "q";
     public const string RawUrl = "raw_url";
+    public const string Ref = "ref";
     public const string RoleName = "role_name";
+    public const string Sha = "sha";
     public const string StargazersCount = "stargazers_count";
     public const string Since = "since";
     public const string State = "state";

@@ -125,7 +125,41 @@ public class CreatePullRequestTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("21.7 head equals base returns 422")]
+    [Description("21.7 Missing title returns 422")]
+    public async Task CreatePullRequest_MissingTitle_Returns422()
+    {
+        var response = await Post<Dictionary<string, object>, PullRequestModelResponse>(
+            GitHubEndpoints.RepoPullRequests,
+            new Dictionary<string, object>
+            {
+                [JsonFields.Head] = GitHubEndpoints.DefaultBranch,
+                [JsonFields.Base] = GitHubEndpoints.DefaultBranch
+            },
+            TestRepoParam());
+
+        response.ShouldHaveStatusCode(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Test]
+    [Category("Negative")]
+    [Description("21.8 Missing base returns 422")]
+    public async Task CreatePullRequest_MissingBase_Returns422()
+    {
+        var response = await Post<Dictionary<string, object>, PullRequestModelResponse>(
+            GitHubEndpoints.RepoPullRequests,
+            new Dictionary<string, object>
+            {
+                [JsonFields.Title] = ProbeTitle,
+                [JsonFields.Head] = GitHubEndpoints.DefaultBranch
+            },
+            TestRepoParam());
+
+        response.ShouldHaveStatusCode(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Test]
+    [Category("Negative")]
+    [Description("21.9 head equals base returns 422")]
     public async Task CreatePullRequest_HeadEqualsBase_Returns422()
     {
         var response = await Post<CreatePullRequestModelRequest, PullRequestModelResponse>(
@@ -138,7 +172,7 @@ public class CreatePullRequestTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("21.8 Duplicate PR for same head/base returns 422")]
+    [Description("21.10 Duplicate PR for same head/base returns 422")]
     public async Task CreatePullRequest_Duplicate_Returns422()
     {
         var (pullNumber, headBranch, baseBranch) = await CreateScratchPullRequestAsync(
@@ -158,7 +192,7 @@ public class CreatePullRequestTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("21.9 Head branch with no commits vs base returns 422")]
+    [Description("21.11 Head branch with no commits vs base returns 422")]
     public async Task CreatePullRequest_NoCommits_Returns422()
     {
         var branchName = $"audit-{DataGenerator.RandomString(TitleRandomLength)}";
@@ -184,7 +218,7 @@ public class CreatePullRequestTests : GitHubTestBase
 
     [Test]
     [Category("Negative")]
-    [Description("21.10 Non-existent repo returns 404")]
+    [Description("21.12 Non-existent repo returns 404")]
     public async Task CreatePullRequest_NonExistentRepo_ReturnsNotFound()
     {
         var response = await Post<CreatePullRequestModelRequest, PullRequestModelResponse>(
@@ -197,7 +231,7 @@ public class CreatePullRequestTests : GitHubTestBase
 
     [Test]
     [Category("Performance")]
-    [Description("21.11 Created PR becomes visible within max response time")]
+    [Description("21.13 Created PR becomes visible within max response time")]
     public async Task CreatePullRequest_RecordVisibleWithinTimeLimit()
     {
         var (pullNumber, headBranch, baseBranch) = await CreateScratchPullRequestAsync(
