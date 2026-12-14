@@ -40,23 +40,38 @@ if ($null -eq $cliPath) {
     }
 }
 
-Push-Location $repoRoot
-try {
-    $json = & $cliPath secrets-manager secrets export --format json --env $Environment --silent | Out-String
-    $exportExitCode = $LASTEXITCODE
-}
-finally {
-    Pop-Location
+# Two attempts: the first run after a session expiry completes an Infisical browser
+# login flow whose banners pollute stdout (exit 0, unparsable output) — the retry runs
+# with the now-valid session and returns clean JSON.
+$secrets = $null
+$exportExitCode = 1
+$maxAttempts = 2
+for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+    Push-Location $repoRoot
+    try {
+        $json = & $cliPath secrets-manager secrets export --format json --env $Environment --silent | Out-String
+        $exportExitCode = $LASTEXITCODE
+    }
+    finally {
+        Pop-Location
+    }
+
+    if ($exportExitCode -eq 0) {
+        try {
+            $secrets = $json | ConvertFrom-Json
+            break
+        }
+        catch {
+            $secrets = $null
+        }
+    }
 }
 
 if ($exportExitCode -ne 0) {
     throw "Infisical export failed (exit $exportExitCode) — run 'infisical login status' and check .infisical.yaml"
 }
 
-try {
-    $secrets = $json | ConvertFrom-Json
-}
-catch {
+if ($null -eq $secrets) {
     throw 'Infisical export returned unparsable output — environment left untouched'
 }
 
