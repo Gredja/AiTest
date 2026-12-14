@@ -69,6 +69,7 @@ Gredja/
 │   ├── read-github-pat.ps1       # the single token-read + never-print contract (used by skills)
 │   ├── slack-notify-run.ps1      # GitHub Actions → Slack run report (summary + per-category stats from TestRunReport)
 │   ├── sync-secrets.ps1          # pull project secrets from Infisical → current process env only (no setx/registry/files); output = key names only, never values
+│   ├── with-secrets.ps1          # self-loading wrapper: runs sync-secrets when a required key is absent, then runs the given command — every terminal invocation is a fresh process, so secret-touching commands go through it
 │   ├── start-slack-inbox.ps1     # idempotent: sync-secrets → mimo serve (servePort) → auto-mode slack-inbox; wired to the logon task "Gredja Slack Inbox"
 │   ├── spawn-serve-slack.ps1     # MCP spawn target: fresh %TEMP% build dir (running instance locks its outputs) → dotnet Tools.dll serve-slack; stdout = protocol only
 │   ├── coverage.runsettings      # coverlet IncludeTestAssembly — only for test-coverage.ps1 (not auto-applied)

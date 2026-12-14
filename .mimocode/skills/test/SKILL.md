@@ -9,7 +9,7 @@ Run **all tests** (every category, every service) without Allure report.
 
 ## Step 1: Confirm with user (main agent)
 
-Run `dotnet test --verbosity minimal --filter Category=HealthCheck` as a quick pre-check. Show:
+Run `./Scripts/with-secrets.ps1 dotnet test --verbosity minimal --filter Category=HealthCheck` as a quick pre-check (the wrapper self-loads Infisical secrets — every new shell process starts with an empty environment). Show:
 - Current branch
 - Quick pass/fail summary
 - Report file: the newest `TestResults/TestRunReport-*.md` (written automatically after every run; path is not printed to console)
@@ -31,7 +31,7 @@ Working dir: {working_dir}
    - Run `dotnet format --verify-no-changes`. If fails: run `dotnet format`, then re-verify.
 
 2. Run all tests (two-pass: pass 1 in 8 workers, failed tests rerun sequentially in 1 worker):
-   - Run `& ./Scripts/test-parallel-rerun.ps1` (from a PowerShell session — the nightly workflow runs the same script via `shell: pwsh`)
+   - Run `& ./Scripts/with-secrets.ps1 ./Scripts/test-parallel-rerun.ps1` (from a PowerShell session — the nightly workflow runs test-parallel-rerun.ps1 directly via `shell: pwsh` because CI already has the secrets in its environment; locally the with-secrets wrapper is required — a fresh process has no GITHUB_PAT)
    - Capture the verdict: exit 0 = green (either pass 1 green or all failures recovered on the
      sequential rerun — those are listed with `~` as flaky); exit 1 = persistent failures
      (listed with `x`)
@@ -53,6 +53,9 @@ Report the subagent's output to the user (including the newest `TestResults/Test
 ## Rules
 
 - Never skip safety gate
+- Every `dotnet test` / secret-touching command runs through `Scripts/with-secrets.ps1` —
+  the terminal tool spawns a fresh process per invocation, so a load done earlier in the
+  session is already gone (project secrets are memory-only by design, Rules/config.md)
 - Show failed test details if any — split into persistent (`x`, exit 1) vs recovered flaky (`~`)
 - No Allure report — use /test-report if Allure is needed
 - Coverage only via the `/coverage` skill — never inside this skill's subagent
@@ -70,3 +73,4 @@ Report the subagent's output to the user (including the newest `TestResults/Test
 | Version | Date | Change | Author |
 |---|---|---|---|
 | 1.0 | 2026-11-08 | Dropped test-coverage.ps1 from the subagent prompt (coverage measured twice: subagent + /coverage skill) — coverage runs only via /coverage; Rules + Revision History (S4) | MiMo |
+| 1.1 | 2026-12-14 | Secret-touching commands routed through `Scripts/with-secrets.ps1` (self-loading wrapper) — each terminal invocation is a fresh process, an earlier in-session load is gone | MiMo |

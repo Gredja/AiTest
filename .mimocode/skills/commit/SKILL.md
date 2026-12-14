@@ -65,8 +65,12 @@ If only suggestions/nits: report them but proceed.
 ## Step 5: HealthCheck tests
 
 ```
-dotnet test --verbosity minimal --filter Category=HealthCheck
+./Scripts/with-secrets.ps1 dotnet test --verbosity minimal --filter Category=HealthCheck
 ```
+
+The wrapper self-loads Infisical secrets when absent — each terminal invocation is a fresh
+process, so a load done earlier in the session is already gone (project secrets are
+memory-only by design, Rules/config.md).
 
 If ANY tests fail: report the failures and STOP. Do not commit.
 
@@ -147,6 +151,7 @@ Backup sync | Files / Commit | Push | Slack.
 ## Rules
 
 - Never skip safety gate (format check + HealthCheck tests)
+- HealthCheck runs through `Scripts/with-secrets.ps1` — never call bare `dotnet test`, a fresh process has no `GITHUB_PAT`
 - HealthCheck tests must pass — if any fail, STOP. Do not commit.
 - Never skip code review
 - Never commit without user approval (gathered in Step 1-2)
@@ -168,3 +173,4 @@ Backup sync | Files / Commit | Push | Slack.
 | 1.1 | 2026-11-10 | Step 8: report reworked — structured JSON written to `TestResults/CommitReport-*.json` (durable record, full schema with free-text fields) + user-facing table as a view of it | MiMo |
 | 1.2 | 2026-11-18 | Step 6: **skill structure gate** added — `python Scripts/validate-skill.py` (vendored) must PASS on every changed `.mimocode/skills/**` folder; independent of the test-gen eval gate | MiMo |
 | 1.3 | 2026-11-23 | Step 6 structure gate command ported to C# — `dotnet run --project Scripts/Tools -- validate-skill` (python prerequisite dropped; output/exit-code contract unchanged, parity-verified) | MiMo |
+| 1.4 | 2026-12-14 | Step 5 HealthCheck routed through `Scripts/with-secrets.ps1` (self-loading wrapper) — each terminal invocation is a fresh process, an earlier in-session load is gone | MiMo |
