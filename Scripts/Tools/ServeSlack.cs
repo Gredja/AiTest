@@ -25,6 +25,54 @@ internal static class ServeSlack
     private const int JsonRpcMethodNotFound = -32601;
     private const string MissingValueFallback = "none";
 
+    private const string MessageTs = "ts";
+
+    private static class ToolNames
+    {
+        internal const string PostMessage = "post_message";
+        internal const string ListChannels = "list_channels";
+        internal const string GetChannelHistory = "get_channel_history";
+    }
+
+    private static class ToolParams
+    {
+        internal const string Channel = "channel";
+        internal const string Text = "text";
+        internal const string Blocks = "blocks";
+        internal const string Attachments = "attachments";
+        internal const string Limit = "limit";
+    }
+
+    private static class Rpc
+    {
+        internal const string Jsonrpc = "jsonrpc";
+        internal const string Version = "2.0";
+        internal const string Id = "id";
+        internal const string Params = "params";
+        internal const string Error = "error";
+        internal const string Message = "message";
+        internal const string Code = "code";
+        internal const string ProtocolVersion = "protocolVersion";
+        internal const string Tools = "tools";
+    }
+
+    private static class Schema
+    {
+        internal const string Type = "type";
+        internal const string Description = "description";
+        internal const string Name = "name";
+        internal const string InputSchema = "inputSchema";
+        internal const string Properties = "properties";
+        internal const string Required = "required";
+        internal const string Items = "items";
+        internal const string Minimum = "minimum";
+        internal const string Maximum = "maximum";
+        internal const string Object = "object";
+        internal const string Array = "array";
+        internal const string String = "string";
+        internal const string Integer = "integer";
+    }
+
     private static readonly JsonSerializerOptions _jsonOptions = new()
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
@@ -56,9 +104,9 @@ internal static class ServeSlack
             {
                 await SendAsync(new JsonObject
                 {
-                    ["jsonrpc"] = "2.0",
-                    ["id"] = null,
-                    ["error"] = new JsonObject { ["code"] = JsonRpcParseError, ["message"] = "Parse error" }
+                    [Rpc.Jsonrpc] = Rpc.Version,
+                    [Rpc.Id] = null,
+                    [Rpc.Error] = new JsonObject { [Rpc.Code] = JsonRpcParseError, [Rpc.Message] = "Parse error" }
                 });
                 continue;
             }
@@ -71,7 +119,7 @@ internal static class ServeSlack
                 }
                 catch (Exception exception)
                 {
-                    JsonElement? id = message.RootElement.TryGetProperty("id", out var idElement)
+                    JsonElement? id = message.RootElement.TryGetProperty(Rpc.Id, out var idElement)
                                       && idElement.ValueKind is not JsonValueKind.Undefined
                         ? idElement.Clone()
                         : null;
@@ -79,9 +127,9 @@ internal static class ServeSlack
                     {
                         await SendAsync(new JsonObject
                         {
-                            ["jsonrpc"] = "2.0",
-                            ["id"] = ToNode(id.Value),
-                            ["error"] = new JsonObject { ["code"] = JsonRpcInternalError, ["message"] = exception.Message }
+                            [Rpc.Jsonrpc] = Rpc.Version,
+                            [Rpc.Id] = ToNode(id.Value),
+                            [Rpc.Error] = new JsonObject { [Rpc.Code] = JsonRpcInternalError, [Rpc.Message] = exception.Message }
                         });
                     }
                 }
@@ -93,7 +141,7 @@ internal static class ServeSlack
 
     private static async Task HandleAsync(JsonElement message, string? defaultChannel)
     {
-        if (!message.TryGetProperty("id", out var idElement) || idElement.ValueKind is JsonValueKind.Undefined)
+        if (!message.TryGetProperty(Rpc.Id, out var idElement) || idElement.ValueKind is JsonValueKind.Undefined)
         {
             return;
         }
@@ -106,9 +154,9 @@ internal static class ServeSlack
         if (method == "initialize")
         {
             var protocolVersion = DefaultProtocolVersion;
-            if (message.TryGetProperty("params", out var initParams)
+            if (message.TryGetProperty(Rpc.Params, out var initParams)
                 && initParams.ValueKind is JsonValueKind.Object
-                && initParams.TryGetProperty("protocolVersion", out var requested)
+                && initParams.TryGetProperty(Rpc.ProtocolVersion, out var requested)
                 && requested.ValueKind is JsonValueKind.String)
             {
                 protocolVersion = requested.GetString() ?? DefaultProtocolVersion;
@@ -116,9 +164,9 @@ internal static class ServeSlack
 
             await ReplyAsync(id, new JsonObject
             {
-                ["protocolVersion"] = protocolVersion,
-                ["capabilities"] = new JsonObject { ["tools"] = new JsonObject() },
-                ["serverInfo"] = new JsonObject { ["name"] = ServerName, ["version"] = ServerVersion }
+                [Rpc.ProtocolVersion] = protocolVersion,
+                ["capabilities"] = new JsonObject { [Rpc.Tools] = new JsonObject() },
+                ["serverInfo"] = new JsonObject { [Schema.Name] = ServerName, ["version"] = ServerVersion }
             });
 
             return;
@@ -133,7 +181,7 @@ internal static class ServeSlack
 
         if (method == "tools/list")
         {
-            await ReplyAsync(id, new JsonObject { ["tools"] = BuildToolSchemas() });
+            await ReplyAsync(id, new JsonObject { [Rpc.Tools] = BuildToolSchemas() });
 
             return;
         }
@@ -141,9 +189,9 @@ internal static class ServeSlack
         if (method == "tools/call")
         {
             var toolName = string.Empty;
-            if (message.TryGetProperty("params", out var callParams)
+            if (message.TryGetProperty(Rpc.Params, out var callParams)
                 && callParams.ValueKind is JsonValueKind.Object
-                && callParams.TryGetProperty("name", out var nameElement))
+                && callParams.TryGetProperty(Schema.Name, out var nameElement))
             {
                 toolName = nameElement.GetString() ?? string.Empty;
             }
@@ -171,16 +219,16 @@ internal static class ServeSlack
 
     private static async Task<JsonObject> CallToolAsync(string toolName, JsonElement arguments, string? defaultChannel)
     {
-        if (toolName == "post_message")
+        if (toolName == ToolNames.PostMessage)
         {
-            var channel = ReadString(arguments, "channel") ?? defaultChannel;
+            var channel = ReadString(arguments, ToolParams.Channel) ?? defaultChannel;
             if (channel is null)
             {
                 throw new InvalidOperationException(
                     "No channel given and no defaultChannel in Scripts/mcp-slack/config.json");
             }
 
-            foreach (var field in new[] { "blocks", "attachments" })
+            foreach (var field in new[] { ToolParams.Blocks, ToolParams.Attachments })
             {
                 // node guard verbatim: property present (even null) must be an array
                 if (TryGetProperty(arguments, field, out var fieldElement)
@@ -192,30 +240,30 @@ internal static class ServeSlack
 
             var payload = new JsonObject
             {
-                ["channel"] = channel,
-                ["text"] = ReadString(arguments, "text") ?? string.Empty
+                [ToolParams.Channel] = channel,
+                [ToolParams.Text] = ReadString(arguments, ToolParams.Text) ?? string.Empty
             };
-            if (TryGetProperty(arguments, "blocks", out var blocks))
+            if (TryGetProperty(arguments, ToolParams.Blocks, out var blocks))
             {
-                payload["blocks"] = ToNode(blocks);
+                payload[ToolParams.Blocks] = ToNode(blocks);
             }
 
-            if (TryGetProperty(arguments, "attachments", out var attachments))
+            if (TryGetProperty(arguments, ToolParams.Attachments, out var attachments))
             {
-                payload["attachments"] = ToNode(attachments);
+                payload[ToolParams.Attachments] = ToNode(attachments);
             }
 
             var response = await SlackPostAsync("/chat.postMessage", payload);
-            var postedChannel = response.GetProperty("channel").GetString();
-            var timestamp = response.GetProperty("ts").GetString();
+            var postedChannel = response.GetProperty(ToolParams.Channel).GetString();
+            var timestamp = response.GetProperty(MessageTs).GetString();
 
             return ToolResult($"Message posted to {postedChannel} at {timestamp}");
         }
 
-        if (toolName == "list_channels")
+        if (toolName == ToolNames.ListChannels)
         {
             var limit = DefaultChannelLimit;
-            if (TryGetProperty(arguments, "limit", out var limitElement)
+            if (TryGetProperty(arguments, ToolParams.Limit, out var limitElement)
                 && limitElement.ValueKind is JsonValueKind.Number)
             {
                 limit = limitElement.GetInt32();
@@ -236,9 +284,9 @@ internal static class ServeSlack
             return ToolResult(lines.Count > 0 ? string.Join('\n', lines) : "No channels visible to the bot");
         }
 
-        if (toolName == "get_channel_history")
+        if (toolName == ToolNames.GetChannelHistory)
         {
-            var channel = ReadString(arguments, "channel");
+            var channel = ReadString(arguments, ToolParams.Channel);
             if (string.IsNullOrEmpty(channel))
             {
                 throw new InvalidOperationException(
@@ -246,7 +294,7 @@ internal static class ServeSlack
             }
 
             var limit = DefaultHistoryLimit;
-            if (TryGetProperty(arguments, "limit", out var limitElement)
+            if (TryGetProperty(arguments, ToolParams.Limit, out var limitElement)
                 && limitElement.ValueKind is JsonValueKind.Number)
             {
                 limit = limitElement.GetInt32();
@@ -260,9 +308,9 @@ internal static class ServeSlack
             {
                 foreach (var message in messages.EnumerateArray())
                 {
-                    var ts = message.TryGetProperty("ts", out var tsElement) ? tsElement.GetString() : string.Empty;
+                    var ts = message.TryGetProperty(MessageTs, out var tsElement) ? tsElement.GetString() : string.Empty;
                     var user = message.TryGetProperty("user", out var userElement) ? userElement.GetString() : "unknown";
-                    var text = message.TryGetProperty("text", out var textElement) ? textElement.GetString() : string.Empty;
+                    var text = message.TryGetProperty(ToolParams.Text, out var textElement) ? textElement.GetString() : string.Empty;
                     lines.Add($"{ts}\t{user}\t{text}");
                 }
             }
@@ -277,7 +325,7 @@ internal static class ServeSlack
     {
         var result = new JsonObject
         {
-            ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = text })
+            ["content"] = new JsonArray(new JsonObject { [Schema.Type] = "text", [ToolParams.Text] = text })
         };
         if (isError)
         {
@@ -373,85 +421,85 @@ internal static class ServeSlack
     {
         var postMessage = new JsonObject
         {
-            ["name"] = "post_message",
-            ["description"] =
+            [Schema.Name] = ToolNames.PostMessage,
+            [Schema.Description] =
                 "Post a message to a Slack channel the bot is a member of. Omit channel to use the defaultChannel from config.json.",
-            ["inputSchema"] = new JsonObject
+            [Schema.InputSchema] = new JsonObject
             {
-                ["type"] = "object",
-                ["properties"] = new JsonObject
+                [Schema.Type] = Schema.Object,
+                [Schema.Properties] = new JsonObject
                 {
-                    ["channel"] = new JsonObject
+                    [ToolParams.Channel] = new JsonObject
                     {
-                        ["type"] = "string",
-                        ["description"] = "Channel ID (C...); defaults to defaultChannel in config.json"
+                        [Schema.Type] = Schema.String,
+                        [Schema.Description] = "Channel ID (C...); defaults to defaultChannel in config.json"
                     },
-                    ["text"] = new JsonObject
+                    [ToolParams.Text] = new JsonObject
                     {
-                        ["type"] = "string",
-                        ["description"] = "Message text; mrkdwn is supported (fallback/notification preview)"
+                        [Schema.Type] = Schema.String,
+                        [Schema.Description] = "Message text; mrkdwn is supported (fallback/notification preview)"
                     },
-                    ["blocks"] = new JsonObject
+                    [ToolParams.Blocks] = new JsonObject
                     {
-                        ["type"] = "array",
-                        ["items"] = new JsonObject { ["type"] = "object" },
-                        ["description"] = "Optional Block Kit blocks for a rich message (sections, header, actions)"
+                        [Schema.Type] = Schema.Array,
+                        [Schema.Items] = new JsonObject { [Schema.Type] = Schema.Object },
+                        [Schema.Description] = "Optional Block Kit blocks for a rich message (sections, header, actions)"
                     },
-                    ["attachments"] = new JsonObject
+                    [ToolParams.Attachments] = new JsonObject
                     {
-                        ["type"] = "array",
-                        ["items"] = new JsonObject { ["type"] = "object" },
-                        ["description"] = "Optional Slack attachments (e.g. color indicator with embedded blocks)"
+                        [Schema.Type] = Schema.Array,
+                        [Schema.Items] = new JsonObject { [Schema.Type] = Schema.Object },
+                        [Schema.Description] = "Optional Slack attachments (e.g. color indicator with embedded blocks)"
                     }
                 },
-                ["required"] = new JsonArray("text")
+                [Schema.Required] = new JsonArray(ToolParams.Text)
             }
         };
 
         var listChannels = new JsonObject
         {
-            ["name"] = "list_channels",
-            ["description"] = "List Slack channels visible to the bot (id and name).",
-            ["inputSchema"] = new JsonObject
+            [Schema.Name] = ToolNames.ListChannels,
+            [Schema.Description] = "List Slack channels visible to the bot (id and name).",
+            [Schema.InputSchema] = new JsonObject
             {
-                ["type"] = "object",
-                ["properties"] = new JsonObject
+                [Schema.Type] = Schema.Object,
+                [Schema.Properties] = new JsonObject
                 {
-                    ["limit"] = new JsonObject
+                    [ToolParams.Limit] = new JsonObject
                     {
-                        ["type"] = "integer",
-                        ["description"] = $"Maximum number of channels to return ({MinLimit}-{ChannelListMaxLimit})",
-                        ["minimum"] = MinLimit,
-                        ["maximum"] = ChannelListMaxLimit
+                        [Schema.Type] = Schema.Integer,
+                        [Schema.Description] = $"Maximum number of channels to return ({MinLimit}-{ChannelListMaxLimit})",
+                        [Schema.Minimum] = MinLimit,
+                        [Schema.Maximum] = ChannelListMaxLimit
                     }
                 },
-                ["required"] = new JsonArray()
+                [Schema.Required] = new JsonArray()
             }
         };
 
         var getChannelHistory = new JsonObject
         {
-            ["name"] = "get_channel_history",
-            ["description"] = "Read recent messages from a Slack channel (requires channels:history). Returns ts, user and text per line, newest first.",
-            ["inputSchema"] = new JsonObject
+            [Schema.Name] = ToolNames.GetChannelHistory,
+            [Schema.Description] = "Read recent messages from a Slack channel (requires channels:history). Returns ts, user and text per line, newest first.",
+            [Schema.InputSchema] = new JsonObject
             {
-                ["type"] = "object",
-                ["properties"] = new JsonObject
+                [Schema.Type] = Schema.Object,
+                [Schema.Properties] = new JsonObject
                 {
-                    ["channel"] = new JsonObject
+                    [ToolParams.Channel] = new JsonObject
                     {
-                        ["type"] = "string",
-                        ["description"] = "Channel ID (C...) — use list_channels to look it up"
+                        [Schema.Type] = Schema.String,
+                        [Schema.Description] = "Channel ID (C...) — use list_channels to look it up"
                     },
-                    ["limit"] = new JsonObject
+                    [ToolParams.Limit] = new JsonObject
                     {
-                        ["type"] = "integer",
-                        ["description"] = $"Maximum number of messages to return ({MinLimit}-{HistoryMaxLimit})",
-                        ["minimum"] = MinLimit,
-                        ["maximum"] = HistoryMaxLimit
+                        [Schema.Type] = Schema.Integer,
+                        [Schema.Description] = $"Maximum number of messages to return ({MinLimit}-{HistoryMaxLimit})",
+                        [Schema.Minimum] = MinLimit,
+                        [Schema.Maximum] = HistoryMaxLimit
                     }
                 },
-                ["required"] = new JsonArray("channel")
+                [Schema.Required] = new JsonArray(ToolParams.Channel)
             }
         };
 
@@ -462,8 +510,8 @@ internal static class ServeSlack
     {
         await SendAsync(new JsonObject
         {
-            ["jsonrpc"] = "2.0",
-            ["id"] = ToNode(id),
+            [Rpc.Jsonrpc] = Rpc.Version,
+            [Rpc.Id] = ToNode(id),
             ["result"] = result
         });
     }
@@ -472,9 +520,9 @@ internal static class ServeSlack
     {
         await SendAsync(new JsonObject
         {
-            ["jsonrpc"] = "2.0",
-            ["id"] = ToNode(id),
-            ["error"] = new JsonObject { ["code"] = code, ["message"] = message }
+            [Rpc.Jsonrpc] = Rpc.Version,
+            [Rpc.Id] = ToNode(id),
+            [Rpc.Error] = new JsonObject { [Rpc.Code] = code, [Rpc.Message] = message }
         });
     }
 
