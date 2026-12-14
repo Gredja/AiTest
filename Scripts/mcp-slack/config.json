@@ -1,5 +1,5 @@
 {
-  "defaultChannel": "#commit-pr",
+  "defaultChannel": "C0CJQ97AZLJ",
   "watchChannel": "C0CJL9NUN21",
   "servePort": 4097,
   "pollSeconds": 2,

@@ -384,7 +384,7 @@ internal static class ServeSlack
                     ["channel"] = new JsonObject
                     {
                         ["type"] = "string",
-                        ["description"] = "Channel ID (C...) or name (#general); defaults to defaultChannel in config.json"
+                        ["description"] = "Channel ID (C...); defaults to defaultChannel in config.json"
                     },
                     ["text"] = new JsonObject
                     {
