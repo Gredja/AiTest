@@ -348,7 +348,14 @@ Full definitions and rules: `Rules/categories.md`. One service category on class
 
 - Response status is 200 OK (live probe 2026-11-21)
 - Response body is a single object: `userId` (integer), `id` (integer), `title` (string), `completed` (boolean) (live probe 2026-11-21)
-- Not covered by a dedicated test yet (coverage table counts the list endpoints only)
+- Covered by `GetTodoByIdTests` (live probe 2026-12-15: id 1 / boundary 100 / last 200 → 200)
+
+**Negative** (live probe 2026-12-15):
+- id = 0 → **404 Not Found** (active)
+- Negative id (-1) → **404** (active)
+- Non-existent id (maxId + 1) → **404** (active)
+- Non-numeric id (`abc`) → **404** (active)
+- id = int.MaxValue → **404** (active)
 
 ## 24. POST /todos
 
