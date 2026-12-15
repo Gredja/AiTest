@@ -11,7 +11,7 @@
 
   <ItemGroup>
     <!-- Static analysis layer (audit batch 9): build-time code-quality diagnostics -->
-    <PackageReference Include="Roslynator.Analyzers" Version="5.0.1">
+    <PackageReference Include="Roslynator.Analyzers" Version="5.1.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>

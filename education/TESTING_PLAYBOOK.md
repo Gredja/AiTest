@@ -436,7 +436,9 @@ The UI rarely exposes the created id. Cleanup composition:
 
 - **Pre-commit gates (local, mandatory):** formatter verify + analyzer verify (when the project
   ships an analyzer set) + the fast deterministic `HealthCheck` subset. Any fails → fix, never
-  bypass with `--no-verify`.
+  bypass with `--no-verify`. When a gate needs secrets/tokens, run it through a self-loading
+  wrapper (load credentials on demand, then run the command): every new shell/process starts
+  with an empty environment, and a manual load-prefix depends on the caller remembering it.
 - **PR gate (required checks):** format + analyzer (when present) + HealthCheck. **Never** put
   the live/long/nightly suite in required checks — it is informational by nature and must not
   block merges.
