@@ -12,9 +12,9 @@
 
 ## Coverage Summary
 
-- **Endpoints:** 22/24 covered — §23 `GET /todos/{id}` open (no dedicated test yet), §24 `POST /todos` blocked (mock returns 500, documented in OB)
-- **Tests:** 228 total — 210 executable + 18 `[Ignore]`d (17 Negative + 1 Regression)
-- **Fixtures:** 21 (Posts split into GetAll / GetById / Create / Update / Delete)
+- **Endpoints:** 23/24 covered — §24 `POST /todos` blocked (mock returns 500, documented in OB)
+- **Tests:** 242 total — 224 executable + 18 `[Ignore]`d (17 Negative + 1 Regression)
+- **Fixtures:** 22 (Posts split into GetAll / GetById / Create / Update / Delete)
 - **Negative floor:** see "Negative Floor Status" below (mock-API exception + ceiling rule apply)
 
 ---
@@ -62,7 +62,7 @@
 |---|----------|-------|--------|
 | 5.1 | GET /todos | Status, contract, non-empty, Content-Type, fields, count=200, unique ids, response time | Done |
 | 5.2 | GET /todos?userId= | Status, contract, all items belong to user, non-existent user → empty | Done |
-| 5.3 | GET /todos/{id} | Status, contract (OB §23) | Open — no dedicated test yet |
+| 5.3 | GET /todos/{id} | Status, contract, fields, boundary/last id, repeated calls, response time, 5 negatives (OB §23) | Covered (`GetTodoByIdTests`) |
 | 5.4 | POST /todos | Create todo (OB §24) | Blocked — mock returns 500 (documented) |
 
 ### Users (+ nested)
@@ -79,16 +79,16 @@
 
 ## Test Categories
 
-Counts by check-type category (228 tests total):
+Counts by check-type category (242 tests total):
 
 | Category | Count |
 |---|---|
-| HealthCheck | 22 |
-| ContractCheck | 19 |
-| Smoke | 45 |
-| Regression | 61 (1 `[Ignore]`d — JP-004) |
-| Negative | 69 (52 active + 17 `[Ignore]`d) |
-| Performance | 12 |
+| HealthCheck | 23 |
+| ContractCheck | 20 |
+| Smoke | 46 |
+| Regression | 66 (1 `[Ignore]`d — JP-004) |
+| Negative | 74 (57 active + 17 `[Ignore]`d) |
+| Performance | 13 |
 
 ---
 
@@ -103,6 +103,7 @@ Rule: `Rules/test-practices.md` Step 4 — ≥5 active negatives per endpoint, m
 | GET /albums/{id} | 5 | 0 | Floor met |
 | GET /photos/{id} | 5 | 0 | Floor met |
 | GET /users/{id} | 5 | 0 | Floor met |
+| GET /todos/{id} | 5 | 0 | Floor met (live probe 2026-12-15) |
 | PUT /posts/{id} | 5 | 3 | Floor met (404-family invalid ids + malformed-JSON 500) |
 | PATCH /posts/{id} | 1 | 4 | Malformed JSON is the only active failure mode; invalid ids return 200 (JP-006) |
 | POST /posts | 2 | 5 | Mock accepts any body (JP-001); malformed/non-object JSON → 500 are the only active modes |
