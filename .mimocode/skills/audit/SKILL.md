@@ -160,9 +160,9 @@ a rule-documented utility is API, not dead code** (`RandomIntExclusive` lesson).
 
 | Check | Owner |
 |---|---|
-| A–F, S, Y, Z, W, U, R | one `explore` subagent per category (parallel) |
+| A–F, S, Y, Z, W, U, R | one `explore` subagent per category (parallel) — writes `part-<Category>.md` + `DONE`, replies one line |
 | Roslyn analyzer pass (Step 2b: build RCS/IDE inventory + `dotnet format analyzers`) | main agent — always-on tooling layer feeding plan rows |
-| Plan roll-up, statuses, tables | main agent (Step 4) |
+| Plan roll-up, statuses, tables | main agent (Step 4) — reads the `part-*.md` files (`DONE` = ready) |
 | Fixes (Stage 2) | main agent, batches → gates → `/commit` |
 
 Each subagent tags its rows with the category — the main agent rolls them into plan batches
@@ -176,6 +176,18 @@ Each subagent returns a table:
 the agent's own findings — both layers are always checked (Step 1).
 Severity: `major` (rule violation, bug risk) | `minor` (style, suboptimal) | `style` (cosmetic).
 
+**Delivery — file-based fan-in (contract):** the table goes to disk, NOT into the chat.
+Before the first spawn, clear `%TEMP%\gredja-audit\` (stale `part-*.md` from an earlier run
+must never be mistaken for this run's data). Each subagent writes its table to
+`%TEMP%\gredja-audit\part-<Category>.md` (create/overwrite; one
+file per category, e.g. `part-A.md`, `part-R.md`) whose LAST line must be exactly `DONE`.
+Until that marker is present the roll-up treats the file as still being written and must
+not read it. Only after the file is complete the subagent replies with a single line:
+`part-<Category> done` — never the table itself (the main context must not be flooded by
+12 full tables; files also survive compaction/session restart).
+After Step 4 has folded every ready file into the plan, delete `%TEMP%\gredja-audit\`
+(the plan file is the durable artifact from then on).
+
 **Standard exclusions for subagents:** `AllureTestResultBuilder` dictionary keys (Allure JSON
 spec); `[Category("...")]` values are enum-like; fallback values (`"Tests"`, `"Unknown"`) stay
 inline; test data literals inside tests are expected.
@@ -183,6 +195,13 @@ inline; test data literals inside tests are expected.
 ### Step 4: Detailed fix plan — the deliverable of Stage 1 (main agent)
 
 **No fixes in this stage — none at all.** The audit produces ONLY a plan.
+
+**Roll-up from the part files:** for each `%TEMP%\gredja-audit\part-*.md` check the LAST
+line (`Get-Content <file> -Tail 1`): `DONE` → read the file and fold its rows into the plan;
+missing or no marker → the category is not ready — wait for its `part-<Category> done`
+notification (a stuck one: `status` → `send` wrap-up → `cancel`, never roll up a partial
+file). Read each ready file once, in full, at roll-up time.
+
 Create `.mimocode/plans/audit-fixes-<YYYY-MM-DD>.md`:
 
 1. Header: date, scope (files reviewed), totals (X major / Y minor / Z style), source branch.
@@ -276,6 +295,8 @@ their done-criteria are met.
 - SKIP items need an explicit reason in the plan — no silent drops
 - New rules → `Rules/*.md` + `AGENTS.md` mirror before committing them
 - PR/CI waits → background watcher subagent, never a blocking loop
+- Findings travel as files (`part-<Category>.md` ending in `DONE`), never as full tables in
+  chat; a file without the `DONE` marker is unreadable for the roll-up
 - Exclusions never touched: `documentation/Katas/`, `bin/`, `obj/`, `.mimocode/node_modules/`, generated
 - Group related fixes per batch for efficient application; batch = one coherent commit
 
@@ -285,4 +306,5 @@ their done-criteria are met.
 
 | Version | Date | Change | Author |
 |---|---|---|---|
+| 1.1 | 2026-12-16 | File-based fan-in: each category subagent writes `part-<Category>.md` with a trailing `DONE` marker and replies one line; Step 4 roll-up reads files (tail-1 check) — main context no longer absorbs 12 full tables, findings survive compaction | MiMo |
 | 1.0 | 2026-11-08 | S7: fixed broken Execution map table (duplicate separator row). S8: description contrasts /audit vs /review (two-stage plan file vs quick report). Revision History added | MiMo |
