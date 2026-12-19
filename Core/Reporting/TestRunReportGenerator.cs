@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
 using Core.Config;
 using Core.Logging;
 
@@ -17,17 +16,10 @@ public static class TestRunReportGenerator
     private const string CodeFence = "```";
     private const string LogFileExtension = ".log";
     private const string DurationFormat = "0.###";
-    private const string RedactedEmailMarker = "[redacted-email]";
 
     private static readonly string[] _lineSeparators = ["\r\n", "\n"];
 
     private static readonly Encoding _reportEncoding = new UTF8Encoding(false);
-
-    // The report is a committed artifact promoted as the nightly test-run artifact —
-    // response bodies embedded from action/failure logs must not carry real e-mail addresses
-    private static readonly Regex _emailPattern = new(
-        @"[\w.+-]+@[\w-]+\.[\w.-]+",
-        RegexOptions.Compiled);
 
     public static void PrepareRun()
     {
@@ -304,7 +296,7 @@ public static class TestRunReportGenerator
     }
 
     private static string RedactPii(string line) =>
-        ActionLogHandler.Redact(_emailPattern.Replace(line, RedactedEmailMarker));
+        CredentialRedactor.Redact(CredentialRedactor.RedactPii(line));
 
     private static IEnumerable<string> SplitLines(string text) =>
         text.Split(_lineSeparators, StringSplitOptions.None);
