@@ -160,10 +160,10 @@ a rule-documented utility is API, not dead code** (`RandomIntExclusive` lesson).
 
 | Check | Owner |
 |---|---|
-| A–F, S, Y, Z, W, U, R | one `explore` subagent per category (parallel) — writes `part-<Category>.md` + `DONE`, replies one line |
+| A–F, S, Y, Z, W, U, R | one subagent per category (parallel, `general` — it must be able to WRITE its part file) — writes `part-<Category>.md` + `DONE`, replies one line |
 | Roslyn analyzer pass (Step 2b: build RCS/IDE inventory + `dotnet format analyzers`) | main agent — always-on tooling layer feeding plan rows |
-| Plan roll-up: read every `part-*.md` → write the plan file | ONE `general` collector subagent (Step 4) — copies rows verbatim, replies one line |
-| Row-count reconciliation, spot-check, presentation, statuses | main agent (Step 4) — verifies the plan against the parts before the user ever sees it |
+| Wait for all 12 part files → write the plan file | ONE `general` collector subagent (Step 4) — polls the FOLDER (never the sibling actors), copies rows verbatim, replies one line |
+| Spawn everything, poll the collector, row-count reconciliation, spot-check, presentation | main agent — never blocks on the 12 categories; polls the collector's `status`, acts on a stuck category only after the collector names it |
 | Fixes (Stage 2) | main agent, batches → gates → `/commit` |
 
 Each subagent tags its rows with the category — the main agent rolls them into plan batches
@@ -182,10 +182,12 @@ Before the first spawn, clear `%TEMP%\gredja-audit\` (stale `part-*.md` from an 
 must never be mistaken for this run's data). Each subagent writes its table to
 `%TEMP%\gredja-audit\part-<Category>.md` (create/overwrite; one
 file per category, e.g. `part-A.md`, `part-R.md`) whose LAST line must be exactly `DONE`.
-Until that marker is present the roll-up treats the file as still being written and must
-not read it. Only after the file is complete the subagent replies with a single line:
+Until that marker is present the collector (which polls the folder) treats the file as still
+being written and must not read it; a marker such as `DONE.` with punctuation does NOT count.
+Only after the file is complete the subagent replies with a single line:
 `part-<Category> done` — never the table itself (the main context must not be flooded by
-12 full tables; files also survive compaction/session restart).
+12 full tables; files also survive compaction/session restart). Main does not pace itself by
+those replies — it polls the collector instead (Step 4).
 After Step 4 has verified the plan against the parts, delete `%TEMP%\gredja-audit\`
 (the plan file is the durable artifact from then on).
 
@@ -197,25 +199,42 @@ inline; test data literals inside tests are expected.
 
 **No fixes in this stage — none at all.** The audit produces ONLY a plan.
 
-**The roll-up runs in ONE collector subagent — main never absorbs the 12 tables.**
+**Who waits for whom.** The collector watches the **files**, never the sibling actors — a
+subagent cannot see its brothers (`spawn` / `wait` / `status` / `cancel` belong to primary
+only, M3+). Main does not wait on the 12 categories either: it spawns everything, then polls
+the collector. The12 reply one line each and those replies are ignored for pacing purposes.
 
-**Precondition (main):** every `%TEMP%\gredja-audit\part-*.md` must end with `DONE`
-(`Get-Content <file> -Tail 1`). Missing marker → that category is not ready — wait for its
-`part-<Category> done` notification (a stuck one: `status` → `send` wrap-up → `cancel`,
-never roll up a partial file).
+**Spawn order (Step 3 tail, main):** clear `%TEMP%\gredja-audit\` → spawn the 12 category
+subagents → **immediately spawn the collector too**, without waiting for a single
+`part-<Category> done`. The collector starts polling in parallel with the categories.
 
-**Collector brief (main spawns ONE `general` subagent — brief = contract):**
+**Collector brief (ONE `general` subagent — brief = contract):**
 
-1. Read EVERY `%TEMP%\gredja-audit\part-*.md` in full.
-2. Create/overwrite `.mimocode/plans/audit-fixes-<YYYY-MM-DD>.md` exactly as specified under
+1. In ONE bash call, poll `%TEMP%\gredja-audit\` every ~15 s until the folder holds all 12
+   expected files (`part-A.md`, `part-B.md`, `part-C.md`, `part-D.md`, `part-E.md`,
+   `part-F.md`, `part-R.md`, `part-S.md`, `part-Y.md`, `part-Z.md`, `part-W.md`,
+   `part-U.md`) **and each of them ends with a line that is exactly `DONE`**. A file that
+   exists but has no `DONE` tail is still being written — keep waiting. Hard deadline ~12 min.
+2. Deadline reached with fewer than 12 ready → **do not roll up a partial set**: reply
+   `partial: <K> of 12 ready, missing: <letters>` and stop. Never read a file without `DONE`.
+3. All 12 ready → read EVERY part file in full.
+4. Create/overwrite `.mimocode/plans/audit-fixes-<YYYY-MM-DD>.md` exactly as specified under
    "The plan file must contain" below — **inline that whole specification into the brief**;
    the subagent is never sent to read this skill file (what is not in the brief does not
    exist for it).
-3. **Copy rows verbatim:** one part row = one plan row. No merging, no dropping, no rewording
+5. **Copy rows verbatim:** one part row = one plan row. No merging, no dropping, no rewording
    of `Sev` / `File:Line` / `Rule`; explanations are carried over as written; every status
    starts at `pending`.
-4. Reply with EXACTLY one line and nothing else — no `Status` / `Summary` wrapper:
-   `plan written: <path> (N rows)` — never the table itself.
+6. Reply with EXACTLY one line and nothing else — no `Status` / `Summary` wrapper:
+   `plan written: <path> (N rows, K of 12 categories)` — or the `partial: ...` line from 2.
+
+**Main while the collector runs:** poll it with `status` roughly once a minute (non-blocking);
+main stays free for other work between polls. Never block on the 12 categories directly, never
+blind-repeat `wait`.
+
+**Stuck category (main only):** the collector's `partial:` line names what is missing → main
+then runs `status` → `send` wrap-up → `cancel` on that actor and either re-spawns it or falls
+back to rolling up itself. The collector has no authority over siblings and must not try.
 
 **Verification (main — the collector is a messenger, not an authority):**
 
@@ -229,11 +248,12 @@ $partRows -eq $planRows   # must be True, and equal the collector's N
 
 Counts match → read the plan file ONCE (main needs it to present), spot-check 2–3 rows
 against their part files (all columns, `Rule` included), then go to the presentation below.
-Take `N` from the collector's `plan written: <path> (N rows)` line — subagents tend to wrap it
-in a Status/Summary block, so extract that line, never parse the whole reply.
-Counts mismatch, plan file missing, or collector timeout (after `status` → `send` wrap-up →
-`cancel`) → **fallback: main rolls up itself** — reads each ready part in full and writes the
-plan. The collector is an optimisation, never a single point of failure.
+Take `N` from the collector's `plan written: <path> (N rows, ...)` line — subagents tend to
+wrap it in a Status/Summary block, so extract that line, never parse the whole reply.
+Counts mismatch, plan file missing, a `partial:` reply, or a collector that never answered
+(timeout → `status` → `send` wrap-up → `cancel`) → **fallback: main rolls up itself** — reads
+each ready part in full and writes the plan. The collector is an optimisation, never a single
+point of failure.
 
 Delete `%TEMP%\gredja-audit\` once the plan is verified (the plan file is the durable artifact
 from then on).
@@ -339,9 +359,12 @@ their done-criteria are met.
 - PR/CI waits → background watcher subagent, never a blocking loop
 - Findings travel as files (`part-<Category>.md` ending in `DONE`), never as full tables in
   chat; a file without the `DONE` marker is unreadable for the roll-up
-- The roll-up runs in a collector subagent; **main reconciles part↔plan row counts and
-  spot-checks before presenting** — mismatch, missing plan file or collector failure means main
-  rolls up itself, and the collector copies rows verbatim (it is a messenger, not an authority)
+- The roll-up runs in a collector subagent that **polls the folder for the 12 `DONE` markers,
+  never the sibling actors**; main spawns it together with the categories and then polls its
+  `status` — main never blocks on the 12. **Main reconciles part↔plan row counts and
+  spot-checks before presenting** — mismatch, missing plan file, a `partial:` reply or
+  collector failure means main rolls up itself, and the collector copies rows verbatim (it is
+  a messenger, not an authority, and has no `spawn`/`cancel` over anyone)
 - Exclusions never touched: `documentation/Katas/`, `bin/`, `obj/`, `.mimocode/node_modules/`, generated
 - Group related fixes per batch for efficient application; batch = one coherent commit
 
@@ -351,6 +374,7 @@ their done-criteria are met.
 
 | Version | Date | Change | Author |
 |---|---|---|---|
+| 1.3 | 2026-12-19 | Collector owns the wait (agreed design): it polls `%TEMP%\gredja-audit\` in one bash loop until all 12 files end with exactly `DONE`, or replies `partial: <K> of 12, missing: <letters>`; main spawns it together with the categories and only polls its `status` — main never blocks on the 12, a stuck category is `status`→`send`→`cancel`ed by main after the collector names it. Category subagents corrected `explore` → `general` (explore cannot write); `DONE.` with punctuation explicitly rejected | MiMo |
 | 1.2 | 2026-12-19 | Collector roll-up: Step 4 delegates reading the `part-*.md` files and writing the plan file to ONE `general` subagent (rows copied verbatim, one table per file, reply = one line); main reconciles part↔plan row counts + spot-checks, falls back to rolling up itself on mismatch/timeout — main context keeps ~10–25k tokens of tables out of the roll-up. Smoke test (12 synthetic parts, 2 runs) also surfaced a pre-existing gap: the plan table had no `Rule` column although Step 1/Step 2b promise it — column added | MiMo |
 | 1.1 | 2026-12-16 | File-based fan-in: each category subagent writes `part-<Category>.md` with a trailing `DONE` marker and replies one line; Step 4 roll-up reads files (tail-1 check) — main context no longer absorbs 12 full tables, findings survive compaction | MiMo |
 | 1.0 | 2026-11-08 | S7: fixed broken Execution map table (duplicate separator row). S8: description contrasts /audit vs /review (two-stage plan file vs quick report). Revision History added | MiMo |
