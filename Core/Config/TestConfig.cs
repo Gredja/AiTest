@@ -5,13 +5,29 @@ namespace Core.Config;
 public static class TestConfig
 {
     private const string BaseUrlKey = "BaseUrl";
+    private const string TestRepoKey = "TestRepo";
 
     public const string SolutionFileName = "Gredja.slnx";
     public const string AllureResultsDirName = "allure-results";
     public const string ResultsDirName = "TestResults";
 
-    private static readonly JsonDocument _root = JsonDocument.Parse(
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "testsettings.json")));
+    private static readonly Lazy<JsonDocument> _root = new(LoadSettings);
+
+    private static JsonDocument Root => _root.Value;
+
+    private static JsonDocument LoadSettings()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "testsettings.json");
+
+        try
+        {
+            return JsonDocument.Parse(File.ReadAllText(path));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            throw new InvalidOperationException($"testsettings.json: cannot be read at '{path}'", exception);
+        }
+    }
 
     private static JsonElement JsonPlaceholder => GetRequiredSection("JsonPlaceholder");
     private static JsonElement GitHub => GetRequiredSection("GitHub");
@@ -22,7 +38,7 @@ public static class TestConfig
 
     // Off by default: TLS validation may only be weakened by an explicit per-run opt-in
     public static bool IsSslValidationSkipped =>
-        _root.RootElement.TryGetProperty("SkipSslValidation", out var value)
+        Root.RootElement.TryGetProperty("SkipSslValidation", out var value)
         && value.ValueKind is JsonValueKind.True;
 
     public static string JsonPlaceholderBaseUrl => GetRequiredString(JsonPlaceholder, BaseUrlKey);
@@ -49,7 +65,7 @@ public static class TestConfig
         }
     }
 
-    public static string GitHubTestRepo => GetRequiredString(GitHub, "TestRepo");
+    public static string GitHubTestRepo => GetRequiredString(GitHub, TestRepoKey);
     public static string GitHubTestUsername => GetRequiredString(GitHub, "TestUsername");
     public static string GitHubCollaboratorUser => GetRequiredString(GitHub, "CollaboratorUser");
 
@@ -57,7 +73,7 @@ public static class TestConfig
     public static bool IsUiHeadless => GetRequiredBool(Ui, "Headless");
     public static string UiStatePath => GetRequiredString(Ui, "StatePath");
     public static string UiUsername => GetRequiredString(Ui, "Username");
-    public static string UiTestRepo => GetRequiredString(Ui, "TestRepo");
+    public static string UiTestRepo => GetRequiredString(Ui, TestRepoKey);
     public static string UiLogin => GetRequiredEnvironmentValue("GITHUB_UI_EMAIL");
     public static string UiPassword => GetRequiredEnvironmentValue("GITHUB_UI_PASSWORD");
     public static string UiApiToken => GetRequiredEnvironmentValue("GITHUB_UI_PAT");
@@ -71,11 +87,11 @@ public static class TestConfig
     public static string MoodleDemoPassword => GetRequiredString(MoodleDemo, "Password");
 
     private static JsonElement GetRequiredSection(string name) =>
-        _root.RootElement.TryGetProperty(name, out var section)
+        Root.RootElement.TryGetProperty(name, out var section)
             ? section
             : throw new InvalidOperationException($"testsettings.json: missing required section '{name}'");
 
-    private static int GetRequiredInt(string key) => GetRequiredInt(_root.RootElement, key);
+    private static int GetRequiredInt(string key) => GetRequiredInt(Root.RootElement, key);
 
     private static int GetRequiredInt(JsonElement section, string key)
     {

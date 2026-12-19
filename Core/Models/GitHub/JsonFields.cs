@@ -36,7 +36,6 @@ public static class JsonFields
     public const string PullRequest = "pull_request";
     public const string Q = "q";
     public const string RawUrl = "raw_url";
-    public const string Ref = "ref";
     public const string RoleName = "role_name";
     public const string Sha = "sha";
     public const string StargazersCount = "stargazers_count";

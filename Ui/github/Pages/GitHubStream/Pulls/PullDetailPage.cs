@@ -16,7 +16,7 @@ internal sealed class PullDetailPage(IPage page)
 
     internal async Task OpenAsync(int pullNumber)
     {
-        await page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.PullPath(pullNumber)}");
+        await page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.PullPath(pullNumber)}");
         await DismissOverviewPromoAsync();
     }
 
@@ -49,7 +49,7 @@ internal sealed class PullDetailPage(IPage page)
         await page.GetByText(text).CountAsync() > 0;
 
     internal async Task OpenFilesChangedAsync(int pullNumber) =>
-        await page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.PullFilesPath(pullNumber)}");
+        await page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.PullFilesPath(pullNumber)}");
 
     // the diff view hydrates after navigation — poll presence instead of an instant count
     internal async Task<WaitResult<bool>> WaitForFileAsync(string fileName) =>

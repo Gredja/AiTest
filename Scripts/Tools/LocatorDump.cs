@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
 namespace Gredja.Tools;
@@ -15,6 +16,11 @@ internal static class LocatorDump
     private const int ViewportWidth = 1400;
     private const int ViewportHeight = 900;
     private const string DefaultSameSite = "Lax";
+    private const string TimeoutUsageError = "--timeout requires a positive number of ms";
+    private const string ChromiumDirPrefix = "chromium-";
+    private const string RootPath = "/";
+    private const string DispatchMouseEventMethod = "Input.dispatchMouseEvent";
+    private const string ObjectIdParam = "objectId";
 
     private static readonly string _defaultStatePath = Path.Combine(".auth", "github-ui-state.json");
 
@@ -38,15 +44,15 @@ internal static class LocatorDump
     };
 
     // Any run of whitespace — collapses accessible-name padding before comparison.
-    private static readonly System.Text.RegularExpressions.Regex _whitespaceRegex = new(@"\s+");
+    private static readonly Regex _whitespaceRegex = new(@"\s+");
 
     private static readonly string[] _platformDirectories = ["chrome-win64", "chrome-win", "chrome-linux"];
 
-    internal static async Task<int> RunAsync(string[] args)
+    internal static async Task<int> RunAsync(string[] arguments)
     {
         try
         {
-            var options = ParseArguments(args);
+            var options = ParseArguments(arguments);
             if (options.IsHelpRequested || options.Url is null)
             {
                 Console.WriteLine(Usage());
@@ -56,7 +62,9 @@ internal static class LocatorDump
 
             return await DumpAsync(options);
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is LocatorDumpException
+                                          or PlaywrightException
+                                          or IOException)
         {
             Console.Error.WriteLine(exception.Message);
 
@@ -114,11 +122,11 @@ internal static class LocatorDump
             }
             else if (argument == "--timeout")
             {
-                var rawTimeout = NextValue(argumentList, ref index, "--timeout requires a positive number of ms");
+                var rawTimeout = NextValue(argumentList, ref index, TimeoutUsageError);
                 if (!int.TryParse(rawTimeout, NumberStyles.Integer, CultureInfo.InvariantCulture, out var timeoutMs)
                     || timeoutMs <= 0)
                 {
-                    throw new LocatorDumpException("--timeout requires a positive number of ms");
+                    throw new LocatorDumpException(TimeoutUsageError);
                 }
 
                 options.TimeoutMs = timeoutMs;
@@ -254,21 +262,21 @@ internal static class LocatorDump
 
     private static long? ParseChromiumDirectory(string directory)
     {
-        if (!directory.StartsWith("chromium-", StringComparison.Ordinal))
+        if (!directory.StartsWith(ChromiumDirPrefix, StringComparison.Ordinal))
         {
             return null;
         }
 
-        return long.TryParse(directory["chromium-".Length..], NumberStyles.None, CultureInfo.InvariantCulture,
+        return long.TryParse(directory[ChromiumDirPrefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture,
             out var revision)
             ? revision
             : null;
     }
 
-    private static List<Microsoft.Playwright.Cookie> LoadStorageStateCookies(string statePath)
+    private static List<Cookie> LoadStorageStateCookies(string statePath)
     {
         using var document = JsonDocument.Parse(File.ReadAllText(statePath));
-        var cookies = new List<Microsoft.Playwright.Cookie>();
+        var cookies = new List<Cookie>();
         if (!document.RootElement.TryGetProperty("cookies", out var cookieElements)
             || cookieElements.ValueKind != JsonValueKind.Array)
         {
@@ -283,12 +291,12 @@ internal static class LocatorDump
                 : DefaultSameSite;
             Enum.TryParse<SameSiteAttribute>(sameSiteText, ignoreCase: true, out var sameSite);
 
-            cookies.Add(new Microsoft.Playwright.Cookie
+            cookies.Add(new Cookie
             {
                 Name = element.GetProperty("name").GetString() ?? string.Empty,
                 Value = element.GetProperty("value").GetString() ?? string.Empty,
                 Domain = element.GetProperty("domain").GetString() ?? string.Empty,
-                Path = element.TryGetProperty("path", out var pathElement) ? pathElement.GetString() ?? "/" : "/",
+                Path = element.TryGetProperty("path", out var pathElement) ? pathElement.GetString() ?? RootPath : RootPath,
                 Expires = element.TryGetProperty("expires", out var expiresElement)
                     ? (float)expiresElement.GetDouble()
                     : -1,
@@ -378,6 +386,9 @@ internal static class LocatorDump
         return 0;
     }
 
+    private static string LastErrorDetail(Exception? error) =>
+        error is not null ? $" (last error: {error.Message})" : string.Empty;
+
     private static async Task WaitForInnerTextAsync(IPage page, string text, int timeoutMs)
     {
         var expression =
@@ -403,7 +414,7 @@ internal static class LocatorDump
             await Task.Delay(PollIntervalMs);
         }
 
-        var detail = lastError is not null ? $" (last error: {lastError.Message})" : string.Empty;
+        var detail = LastErrorDetail(lastError);
         throw new LocatorDumpException(
             $"timed out after {timeoutMs}ms waiting for text \"{text}\"{detail}");
     }
@@ -438,7 +449,7 @@ internal static class LocatorDump
             await Task.Delay(PollIntervalMs);
         }
 
-        var detail = lastError is not null ? $" (last error: {lastError.Message})" : string.Empty;
+        var detail = LastErrorDetail(lastError);
         throw new LocatorDumpException(
             $"timed out after {timeoutMs}ms waiting for accessibility-tree text \"{text}\"{detail}");
     }
@@ -525,7 +536,7 @@ internal static class LocatorDump
             }
         }
 
-        var detail = lastError is not null ? $" (last error: {lastError.Message})" : string.Empty;
+        var detail = LastErrorDetail(lastError);
         if (changedAt is null)
         {
             throw new LocatorDumpException(
@@ -549,7 +560,7 @@ internal static class LocatorDump
             }
 
             var name = NormalizeWhitespace(AxName(node));
-            if (name.Length > 0)
+            if (!string.IsNullOrEmpty(name))
             {
                 candidates.Add(node);
             }
@@ -581,12 +592,12 @@ internal static class LocatorDump
     {
         var resolved = await session.SendAsync("DOM.resolveNode",
             new Dictionary<string, object> { ["backendNodeId"] = backendNodeId });
-        var objectId = resolved!.Value.GetProperty("object").GetProperty("objectId").GetString()!;
+        var objectId = resolved!.Value.GetProperty("object").GetProperty(ObjectIdParam).GetString()!;
         try
         {
             await session.SendAsync("Runtime.callFunctionOn", new Dictionary<string, object>
             {
-                ["objectId"] = objectId,
+                [ObjectIdParam] = objectId,
                 ["functionDeclaration"] =
                     "function() { this.scrollIntoView({ block: \"center\" }); this.click(); return true }",
                 ["returnByValue"] = true
@@ -598,12 +609,13 @@ internal static class LocatorDump
             {
                 await session.SendAsync("Runtime.releaseObject", new Dictionary<string, object>
                 {
-                    ["objectId"] = objectId
+                    [ObjectIdParam] = objectId
                 });
             }
-            catch (PlaywrightException)
+            catch (PlaywrightException exception)
             {
                 // releasing a stale object must not mask the click result
+                Console.Error.WriteLine($"releaseObject failed: {exception.Message}");
             }
         }
     }
@@ -621,13 +633,13 @@ internal static class LocatorDump
 
         var centerX = x + width / 2;
         var centerY = y + height / 2;
-        await session.SendAsync("Input.dispatchMouseEvent", new Dictionary<string, object>
+        await session.SendAsync(DispatchMouseEventMethod, new Dictionary<string, object>
         {
             ["type"] = "mouseMoved",
             ["x"] = centerX,
             ["y"] = centerY
         });
-        await session.SendAsync("Input.dispatchMouseEvent", new Dictionary<string, object>
+        await session.SendAsync(DispatchMouseEventMethod, new Dictionary<string, object>
         {
             ["type"] = "mousePressed",
             ["x"] = centerX,
@@ -635,7 +647,7 @@ internal static class LocatorDump
             ["button"] = "left",
             ["clickCount"] = 1
         });
-        await session.SendAsync("Input.dispatchMouseEvent", new Dictionary<string, object>
+        await session.SendAsync(DispatchMouseEventMethod, new Dictionary<string, object>
         {
             ["type"] = "mouseReleased",
             ["x"] = centerX,

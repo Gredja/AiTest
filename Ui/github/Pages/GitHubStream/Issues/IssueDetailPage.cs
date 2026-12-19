@@ -8,7 +8,7 @@ namespace Ui.Github.Pages.GitHubStream.Issues;
 internal sealed class IssueDetailPage(IPage page)
 {
     internal async Task OpenAsync(int issueNumber) =>
-        await page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.IssuePath(issueNumber)}");
+        await page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.IssuePath(issueNumber)}");
 
     internal int? TryGetIssueNumberFromUrl() => PageUrlHelper.TryGetResourceNumber(page.Url);
 

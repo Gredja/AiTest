@@ -7,7 +7,7 @@ namespace Ui.Github.Pages.GitHubStream.Issues;
 
 internal sealed class IssuesPage(IPage page)
 {
-    internal async Task OpenAsync() => await page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.IssuesPath}");
+    internal async Task OpenAsync() => await page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.IssuesPath}");
 
     internal async Task<bool> HasNewIssueButtonAsync() =>
         await _newIssueLink.CountAsync() > 0;

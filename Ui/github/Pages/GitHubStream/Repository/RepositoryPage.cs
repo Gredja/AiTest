@@ -6,7 +6,7 @@ namespace Ui.Github.Pages.GitHubStream.Repository;
 
 internal sealed class RepositoryPage(IPage page) : RepositoryPageBase(page)
 {
-    internal async Task OpenAsync() => await _page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.RepoPath}");
+    internal async Task OpenAsync() => await _page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.RepoPath}");
 
     internal async Task<string> GetDefaultBranchAsync() =>
         (await _branchButton.TextContentAsync())?.Trim() ?? string.Empty;

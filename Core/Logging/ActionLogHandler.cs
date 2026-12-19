@@ -13,6 +13,11 @@ internal sealed class ActionLogHandler : DelegatingHandler
         @"([?&](?:access_token|private_token|token|client_secret|password|secret)=)[^&#]*",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+    // Token shapes that must never leave the machine: PATs and Authorization header values
+    private static readonly Regex _sensitiveTokenPattern = new(
+        @"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]+|github_pat_[A-Za-z0-9_]+|Bearer\s+\S+",
+        RegexOptions.Compiled);
+
     public ActionLogHandler(HttpMessageHandler innerHandler) : base(innerHandler)
     {
     }
@@ -26,15 +31,15 @@ internal sealed class ActionLogHandler : DelegatingHandler
         stopwatch.Stop();
 
         // Invariant: never log headers — the Authorization Bearer (PAT) lives there;
-        // query-string credentials are masked by RedactCredentials instead
+        // query-string credentials and token shapes are masked by Redact instead
         ActionLogger.Logger.Information(
             "{Method} {Url} -> {StatusCode} in {DurationMs} ms | {RequestBody} | {ResponseBody}",
             request.Method.Method,
-            RedactCredentials(request.RequestUri?.ToString() ?? string.Empty),
+            Redact(request.RequestUri?.ToString() ?? string.Empty),
             (int)response.StatusCode,
             (int)stopwatch.Elapsed.TotalMilliseconds,
-            Escape(requestBody),
-            Escape(responseBody));
+            Escape(Redact(requestBody)),
+            Escape(Redact(responseBody)));
 
         return response;
     }
@@ -96,10 +101,13 @@ internal sealed class ActionLogHandler : DelegatingHandler
     private const string RawLineFeed = "\n";
     private const string EscapedNewline = "\\n";
     private const string RedactionReplacement = "$1***";
+    private const string TokenReplacement = "<redacted>";
 
     private static string Escape(string value) =>
         value.Replace(RawCrlf, EscapedNewline).Replace(RawCarriageReturn, EscapedNewline).Replace(RawLineFeed, EscapedNewline);
 
-    private static string RedactCredentials(string url) =>
-        _sensitiveQueryPattern.Replace(url, RedactionReplacement);
+    // Shared by every egress point (action log, run report) so a secret cannot leave the
+    // machine through whichever writer happens to run last — Rules/git.md → Secrets.
+    internal static string Redact(string value) =>
+        _sensitiveTokenPattern.Replace(_sensitiveQueryPattern.Replace(value, RedactionReplacement), TokenReplacement);
 }

@@ -165,11 +165,13 @@ public static class TestRunReportGenerator
         return failures;
     }
 
+    private const string ReportTimestampFormat = "yyyy-MM-dd HH:mm:ss";
+
     private static IEnumerable<string> BuildHeader(DateTime runStart, string workspace, int actionLogCount)
     {
-        yield return $"# Test Run Report - {DateTimeOffset.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)} UTC";
+        yield return $"# Test Run Report - {DateTimeOffset.UtcNow.ToString(ReportTimestampFormat, CultureInfo.InvariantCulture)} UTC";
         yield return string.Empty;
-        yield return $"- Run started: {runStart.ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)} UTC";
+        yield return $"- Run started: {runStart.ToUniversalTime().ToString(ReportTimestampFormat, CultureInfo.InvariantCulture)} UTC";
         yield return $"- Raw logs: {workspace}";
         yield return $"- Action logs: {actionLogCount}";
         yield return string.Empty;
@@ -302,7 +304,7 @@ public static class TestRunReportGenerator
     }
 
     private static string RedactPii(string line) =>
-        _emailPattern.Replace(line, RedactedEmailMarker);
+        ActionLogHandler.Redact(_emailPattern.Replace(line, RedactedEmailMarker));
 
     private static IEnumerable<string> SplitLines(string text) =>
         text.Split(_lineSeparators, StringSplitOptions.None);

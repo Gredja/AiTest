@@ -8,7 +8,7 @@ namespace Ui.Github.Pages.GitHubStream.Pulls;
 internal sealed class PullCreatePage(IPage page)
 {
     internal async Task OpenCompareAsync(string baseBranch, string headBranch) =>
-        await page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.ComparePath(baseBranch, headBranch)}");
+        await page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.ComparePath(baseBranch, headBranch)}");
 
     internal int? TryGetPullNumberFromUrl() => PageUrlHelper.TryGetResourceNumber(page.Url);
 

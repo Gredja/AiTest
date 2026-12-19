@@ -7,7 +7,7 @@ namespace Ui.Github.Pages.Common;
 
 internal sealed class LoginPage(IPage page)
 {
-    internal async Task OpenAsync() => await page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.LoginPath}");
+    internal async Task OpenAsync() => await page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.LoginPath}");
 
     internal async Task SignInAsync(string login, string password)
     {

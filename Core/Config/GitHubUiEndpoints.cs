@@ -2,6 +2,8 @@ namespace Core.Config;
 
 public static class GitHubUiEndpoints
 {
+    public static string BaseUrl => TestConfig.UiBaseUrl;
+
     public static string RepoPath => $"/{TestConfig.UiTestRepo}";
     public static string IssuesPath => $"{RepoPath}/issues";
     public static string NewIssuePath => $"{IssuesPath}/new";
@@ -13,7 +15,7 @@ public static class GitHubUiEndpoints
     public const string IssuesFragment = "/issues";
     public const string PullFragment = "/pull/";
     public const string ConvertToDraftPathSegment = "convert_to_draft";
-    public const string NonExistentRepoPath = "/gredjapl/ui-sandbox-nonexistent-xyz404";
+    public static string NonExistentRepoPath => $"/{TestConfig.UiTestRepo}-nonexistent-xyz404";
 
     public static string IssuePath(int issueNumber) => $"{IssuesPath}/{issueNumber}";
 

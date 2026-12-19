@@ -7,7 +7,7 @@ namespace Ui.Github.Pages.GitHubStream.Pulls;
 
 internal sealed class PullsPage(IPage page)
 {
-    internal async Task OpenAsync() => await page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.PullsPath}");
+    internal async Task OpenAsync() => await page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.PullsPath}");
 
     private async Task<bool> HasEmptyStateAsync() =>
         await _emptyStateHeading.CountAsync() > 0;
