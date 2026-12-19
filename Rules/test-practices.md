@@ -60,8 +60,10 @@ Run artifacts accumulate without bound — every mechanism MUST be wired to the 
 
 - **Temp logs** (`%TEMP%\GredjaTestRun`) — cleaned by `TestRunWorkspace.PrepareRun()`
   (run-marker based, once per run, two testhosts cannot double-run it).
-- **Repo artifacts** (`allure-results/`, `TestResults/*.md`) — cleaned by
+- **Repo artifacts** (`allure-results/`, `TestResults/*.md`, `.mimocode/reviews/`) — cleaned by
   `TestRunReportGenerator.PrepareRun()`: files older than `ArtifactRetention.RetentionDays` (7) are deleted.
+- **Orphaned audit part-files** (`%TEMP%\gredja-audit`) — the same age-based sweep; the `/audit`
+  pre-spawn clear only covers the *next* run, this covers the case where there is no next run.
 - **A new artifact output directory MUST be registered in `ArtifactRetention.CleanupAccumulated()`**
   in the same commit that introduces it — unbounded growth is not allowed.
 - **Cleanup MUST NOT fail the run**: catch specific exceptions (`IOException`,
