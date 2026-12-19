@@ -1,8 +1,7 @@
 using System.Globalization;
-using System.Text.Encodings.Web;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.Playwright;
+using static Gredja.Tools.LocatorDumpAxReader;
 
 namespace Gredja.Tools;
 
@@ -10,27 +9,16 @@ namespace Gredja.Tools;
 // same stderr progress lines — parity diffs against the node version are the acceptance test.
 internal static class LocatorDump
 {
-    private const int DefaultTimeoutMs = 15000;
     private const int PollIntervalMs = 100;
     private const int PostClickSettleMs = 400;
     private const int ViewportWidth = 1400;
     private const int ViewportHeight = 900;
     private const string DefaultSameSite = "Lax";
-    private const string TimeoutUsageError = "--timeout requires a positive number of ms";
     private const string ChromiumDirPrefix = "chromium-";
     private const string RootPath = "/";
     private const string DispatchMouseEventMethod = "Input.dispatchMouseEvent";
     private const string ObjectIdParam = "objectId";
 
-    private static readonly string _defaultStatePath = Path.Combine(".auth", "github-ui-state.json");
-
-    private static readonly HashSet<string> _interestingRoles =
-    [
-        "button", "link", "textbox", "searchbox", "combobox", "checkbox", "radio",
-        "switch", "tab", "menuitem", "menuitemcheckbox", "menuitemradio", "option",
-        "heading", "slider", "spinbutton", "treeitem", "summary", "alert", "status",
-        "image"
-    ];
 
     private static readonly HashSet<string> _clickableRoles =
     [
@@ -38,24 +26,17 @@ internal static class LocatorDump
         "checkbox", "tab", "summary", "combobox", "option"
     ];
 
-    private static readonly JsonSerializerOptions _jsonStringOptions = new()
-    {
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    };
-
     // Any run of whitespace — collapses accessible-name padding before comparison.
-    private static readonly Regex _whitespaceRegex = new(@"\s+");
-
     private static readonly string[] _platformDirectories = ["chrome-win64", "chrome-win", "chrome-linux"];
 
     internal static async Task<int> RunAsync(string[] arguments)
     {
         try
         {
-            var options = ParseArguments(arguments);
+            var options = LocatorDumpOptions.Parse(arguments);
             if (options.IsHelpRequested || options.Url is null)
             {
-                Console.WriteLine(Usage());
+                Console.WriteLine(LocatorDumpOptions.Usage());
 
                 return options.IsHelpRequested ? 0 : 1;
             }
@@ -72,128 +53,8 @@ internal static class LocatorDump
         }
     }
 
-    private sealed class Options
-    {
-        internal string? Url { get; set; }
-        internal string? State { get; set; }
-        internal bool IsAnonymous { get; set; }
-        internal string? WaitFor { get; set; }
-        internal string? WaitForAx { get; set; }
-        internal List<string> Clicks { get; } = [];
-        internal bool IsStaticTextIncluded { get; set; }
-        internal int TimeoutMs { get; set; } = DefaultTimeoutMs;
-        internal bool IsHeaded { get; set; }
-        internal bool IsHelpRequested { get; set; }
-    }
 
-    private static Options ParseArguments(string[] argumentList)
-    {
-        var options = new Options();
-        for (var index = 0; index < argumentList.Length; index++)
-        {
-            var argument = argumentList[index];
-            if (argument is "-h" or "--help")
-            {
-                options.IsHelpRequested = true;
-            }
-            else if (argument == "--state")
-            {
-                options.State = NextValue(argumentList, ref index, "--state requires a path");
-            }
-            else if (argument == "--anonymous")
-            {
-                options.IsAnonymous = true;
-            }
-            else if (argument == "--waitfor")
-            {
-                options.WaitFor = NextValue(argumentList, ref index, "--waitfor requires a text");
-            }
-            else if (argument == "--waitfor-ax")
-            {
-                options.WaitForAx = NextValue(argumentList, ref index, "--waitfor-ax requires a text");
-            }
-            else if (argument == "--click")
-            {
-                options.Clicks.Add(NextValue(argumentList, ref index, "--click requires a text"));
-            }
-            else if (argument == "--static-text")
-            {
-                options.IsStaticTextIncluded = true;
-            }
-            else if (argument == "--timeout")
-            {
-                var rawTimeout = NextValue(argumentList, ref index, TimeoutUsageError);
-                if (!int.TryParse(rawTimeout, NumberStyles.Integer, CultureInfo.InvariantCulture, out var timeoutMs)
-                    || timeoutMs <= 0)
-                {
-                    throw new LocatorDumpException(TimeoutUsageError);
-                }
-
-                options.TimeoutMs = timeoutMs;
-            }
-            else if (argument == "--headed")
-            {
-                options.IsHeaded = true;
-            }
-            else if (argument.StartsWith("--", StringComparison.Ordinal))
-            {
-                throw new LocatorDumpException($"unknown option: {argument}");
-            }
-            else if (options.Url is not null)
-            {
-                throw new LocatorDumpException($"unexpected argument: {argument}");
-            }
-            else
-            {
-                options.Url = argument;
-            }
-        }
-
-        return options;
-    }
-
-    private static string NextValue(string[] argumentList, ref int index, string error)
-    {
-        index++;
-        if (index >= argumentList.Length)
-        {
-            throw new LocatorDumpException(error);
-        }
-
-        return argumentList[index];
-    }
-
-    private static string Usage() =>
-        $"""
-        Usage:
-          dotnet run --project Scripts/Tools -- locator-dump <url> [options]
-
-        Dumps role + accessible name of interactive elements (for GetByRole/GetByLabel locators).
-
-        Options:
-          --state <path>   storageState JSON with cookies
-                           (default: {_defaultStatePath} when it exists)
-          --anonymous      do not load any state
-          --waitfor <text> wait until body innerText contains <text> (case-insensitive)
-          --waitfor-ax <text>
-                           wait until the accessibility tree contains <text> (case-insensitive);
-                           catches content whose text is not innerText (img alt) or renders late
-          --click <text>   click the element whose accessible name matches <text> exactly
-                           (case-sensitive) or contains it (case-insensitive fallback), then
-                           wait for the accessibility tree to change; repeatable — clicks run
-                           in order after load/waitfor
-          --static-text    also print visible static text nodes (for GetByText authoring)
-          --timeout <ms>   navigation/text/click timeout (default: {DefaultTimeoutMs})
-          --headed         show the browser window instead of headless
-          -h, --help       show this help
-
-        Examples:
-          dotnet run --project Scripts/Tools -- locator-dump https://github.com/Gredja/AiTest/issues/new --waitfor "Create new issue"
-          dotnet run --project Scripts/Tools -- locator-dump https://github.com/Gredja/AiTest --anonymous
-          dotnet run --project Scripts/Tools -- locator-dump https://github.com/o/r/issues/1 --click "Show options" --static-text
-        """;
-
-    private static string? ResolveStatePath(Options options)
+    private static string? ResolveStatePath(LocatorDumpOptions options)
     {
         if (options.IsAnonymous)
         {
@@ -202,7 +63,7 @@ internal static class LocatorDump
 
         if (options.State is null)
         {
-            return File.Exists(_defaultStatePath) ? _defaultStatePath : null;
+            return File.Exists(LocatorDumpOptions.DefaultStatePath) ? LocatorDumpOptions.DefaultStatePath : null;
         }
 
         if (!File.Exists(options.State))
@@ -309,7 +170,7 @@ internal static class LocatorDump
         return cookies;
     }
 
-    private static async Task<int> DumpAsync(Options options)
+    private static async Task<int> DumpAsync(LocatorDumpOptions options)
     {
         var statePath = ResolveStatePath(options);
         var executablePath = FindChromiumExecutable();
@@ -679,151 +540,4 @@ internal static class LocatorDump
             && (height = heightElement.GetDouble()) >= 0;
     }
 
-    private static async Task<List<JsonElement>> GetAxNodesAsync(ICDPSession session)
-    {
-        var tree = await session.SendAsync("Accessibility.getFullAXTree");
-        var nodes = new List<JsonElement>();
-        if (tree is not null && tree.Value.TryGetProperty("nodes", out var nodeArray)
-            && nodeArray.ValueKind is JsonValueKind.Array)
-        {
-            nodes.AddRange(nodeArray.EnumerateArray());
-        }
-
-        return nodes;
-    }
-
-    private static async Task<string> TreeSignatureAsync(ICDPSession session) =>
-        string.Join('\n', (await GetAxNodesAsync(session)).Select(node => $"{AxRole(node)} :: {AxName(node)}"));
-
-    private static bool IsVisibleAxNode(JsonElement node) =>
-        node.TryGetProperty("ignored", out var ignored) && ignored.ValueKind is JsonValueKind.True
-            ? false
-            : AxProperty(node, "hidden")?.ValueKind is not JsonValueKind.True;
-
-    private static string? FormatElement(JsonElement node, bool isStaticTextIncluded)
-    {
-        var role = AxRole(node);
-        if (string.IsNullOrEmpty(role))
-        {
-            return null;
-        }
-
-        if (node.TryGetProperty("ignored", out var ignored) && ignored.ValueKind is JsonValueKind.True)
-        {
-            return null;
-        }
-
-        if (AxProperty(node, "hidden")?.ValueKind is JsonValueKind.True)
-        {
-            return null;
-        }
-
-        var isStaticText = role is "text" or "StaticText";
-        if (!isStaticText && !_interestingRoles.Contains(role))
-        {
-            return null;
-        }
-
-        if (isStaticText && !isStaticTextIncluded)
-        {
-            return null;
-        }
-
-        var name = NormalizeWhitespace(AxName(node));
-        if (string.IsNullOrEmpty(name))
-        {
-            return null;
-        }
-
-        var details = new List<string>();
-        var level = AxProperty(node, "level");
-        if (level is { } levelValue && levelValue.ValueKind is not JsonValueKind.Null
-                                      && levelValue.ValueKind is not JsonValueKind.Undefined)
-        {
-            details.Add($"level={FormatAxNumber(levelValue)}");
-        }
-
-        if (AxProperty(node, "disabled")?.ValueKind is JsonValueKind.True)
-        {
-            details.Add("disabled");
-        }
-
-        var checkedValue = AxProperty(node, "checked");
-        if (checkedValue?.ValueKind is JsonValueKind.True)
-        {
-            details.Add("checked=true");
-        }
-        else if (checkedValue is { ValueKind: JsonValueKind.String } checkedElement
-                 && checkedElement.GetString() == "mixed")
-        {
-            details.Add("checked=mixed");
-        }
-
-        if (AxProperty(node, "selected")?.ValueKind is JsonValueKind.True)
-        {
-            details.Add("selected");
-        }
-
-        if (AxProperty(node, "expanded")?.ValueKind is JsonValueKind.True)
-        {
-            details.Add("expanded");
-        }
-
-        var detailText = details.Count > 0 ? $" ({string.Join(", ", details)})" : string.Empty;
-
-        return $"- [{role}] {JsonString(name)}{detailText}";
-    }
-
-    private static JsonElement? AxProperty(JsonElement node, string propertyName)
-    {
-        if (!node.TryGetProperty("properties", out var properties) || properties.ValueKind is not JsonValueKind.Array)
-        {
-            return null;
-        }
-
-        foreach (var entry in properties.EnumerateArray())
-        {
-            if (entry.TryGetProperty("name", out var entryName)
-                && entryName.ValueKind is JsonValueKind.String
-                && entryName.GetString() == propertyName
-                && entry.TryGetProperty("value", out var axValue)
-                && axValue.TryGetProperty("value", out var value))
-            {
-                return value;
-            }
-        }
-
-        return null;
-    }
-
-    private static string AxRole(JsonElement node) =>
-        node.TryGetProperty("role", out var role)
-        && role.TryGetProperty("value", out var roleValue)
-        && roleValue.ValueKind is JsonValueKind.String
-            ? roleValue.GetString() ?? string.Empty
-            : string.Empty;
-
-    private static string AxName(JsonElement node) =>
-        node.TryGetProperty("name", out var name)
-        && name.TryGetProperty("value", out var nameValue)
-        && nameValue.ValueKind is JsonValueKind.String
-            ? nameValue.GetString() ?? string.Empty
-            : string.Empty;
-
-    private static string FormatAxNumber(JsonElement value)
-    {
-        if (value.ValueKind is not JsonValueKind.Number)
-        {
-            return value.ToString();
-        }
-
-        return value.TryGetInt64(out var integer)
-            ? integer.ToString(CultureInfo.InvariantCulture)
-            : value.GetDouble().ToString(CultureInfo.InvariantCulture);
-    }
-
-    private static string NormalizeWhitespace(string value) =>
-        _whitespaceRegex.Replace(value, " ").Trim();
-
-    private static string JsonString(string value) => JsonSerializer.Serialize(value, _jsonStringOptions);
 }

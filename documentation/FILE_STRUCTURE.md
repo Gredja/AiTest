@@ -79,8 +79,10 @@ Gredja/
 │   │   ├── Tools.csproj             # + Microsoft.Playwright (already a solution dependency)
 │   │   ├── Program.cs              # verb dispatch (validate-skill, locator-dump, serve-slack, slack-inbox)
 │   │   ├── SkillValidator.cs       # skill folder linter — skill structure gate in /commit (frontmatter/naming/links)
-│   │   ├── LocatorDump.cs          # one-shot CDP dump of role+accessible name (THE locator-extraction tool, hard rule)
+│   │   ├── LocatorDump.cs          # locator-dump browser/CDP driver (navigation, clicks, output) — the locator-extraction tool, hard rule
+│   │   ├── LocatorDumpAxReader.cs  # accessibility-tree read/format (role, name, static text) called by the driver
 │   │   ├── LocatorDumpException.cs # failure type for locator-dump CLI errors
+│   │   ├── LocatorDumpOptions.cs   # locator-dump CLI: flags, defaults, usage text
 │   │   ├── ServeSlack.cs           # local Slack MCP server over stdio (post_message, list_channels, get_channel_history; SLACK_BOT_TOKEN from the environment)
 │   │   ├── SlackApi.cs             # shared Slack Web API wire constants (BaseUrl, AuthorizationScheme, JsonMediaType) for ServeSlack/SlackInbox
 │   │   └── SlackInbox.cs           # long-running poller: watched channel → human messages injected into a live session (mimo serve POST /session/{id}/message; sessionID arg optional — auto-resolves the newest main session via GET /session; auto-acks delivery in the channel when autoAck=true)
