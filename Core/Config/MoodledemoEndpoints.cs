@@ -13,6 +13,9 @@ public static class MoodledemoEndpoints
     public const string LangQueryKey = "lang";
     public const string UnknownLangCode = "xx_notreal";
 
+    // Single place that joins the fixed base URL with a page path/query
+    public static string Url(string pathAndQuery) => $"{BaseUrl}{pathAndQuery}";
+
     // Every legit page title ends with the site name — transient degraded responses don't
     public const string SiteTitleMarker = "| Mount Orange";
 }

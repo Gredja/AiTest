@@ -33,7 +33,7 @@ internal static class MoodledemoHttpHelper
         {
             try
             {
-                var response = await _client.GetAsync($"{MoodledemoEndpoints.BaseUrl}{pathAndQuery}");
+                var response = await _client.GetAsync(MoodledemoEndpoints.Url(pathAndQuery));
                 status = response.StatusCode;
                 body = await response.Content.ReadAsStringAsync();
 

@@ -66,7 +66,7 @@ internal sealed class IssueCreatePage(IPage page)
 
     private readonly ILocator _createIssueHeading = page.GetByRole(AriaRole.Heading, new() { Name = "Create new issue" });
     private readonly ILocator _titleTextbox = page.GetByRole(AriaRole.Textbox, new() { Name = "Add a title" });
-    private readonly ILocator _descriptionTextbox = page.GetByRole(AriaRole.Textbox, new() { Name = "Markdown value" });
+    private readonly ILocator _descriptionTextbox = page.GetByRole(AriaRole.Textbox, new() { Name = GitHubUiLabels.MarkdownValue });
     // accessible name includes the shortcut hint: "Create ( control enter )"
     private readonly ILocator _createIssueButton = page.GetByRole(AriaRole.Button, new() { Name = "Create ( control enter )" });
     private readonly ILocator _issueHeadings = page.GetByRole(AriaRole.Heading);

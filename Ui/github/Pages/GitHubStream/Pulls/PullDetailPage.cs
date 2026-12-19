@@ -30,8 +30,6 @@ internal sealed class PullDetailPage(IPage page)
         }
     }
 
-    internal int? TryGetPullNumberFromUrl() => PageUrlHelper.TryGetResourceNumber(page.Url);
-
     internal async Task<bool> HasTitleAsync(string title) =>
         await _pullHeadings.Filter(new() { HasTextString = title }).CountAsync() > 0;
 
@@ -67,22 +65,34 @@ internal sealed class PullDetailPage(IPage page)
     // close never reached the server) — re-apply until the outcome button appears
     internal async Task CloseAsync()
     {
-        await RetryHelper.UntilAsync(
+        var closed = await RetryHelper.UntilAsync(
             async () => await _reopenPullButton.CountAsync() > 0,
             () => ClickOrReloadAsync(_closePullButton),
             _actionTimeout,
             _actionRetryInterval);
+
+        if (!closed.IsSuccess)
+        {
+            throw new InvalidOperationException(
+                $"reopen button never appeared after close (attempts={closed.Attempts}, elapsed={closed.Elapsed})");
+        }
 
         await _closedStatusText.WaitForAsync();
     }
 
     internal async Task ReopenAsync()
     {
-        await RetryHelper.UntilAsync(
+        var reopened = await RetryHelper.UntilAsync(
             async () => await _closePullButton.CountAsync() > 0,
             () => ClickOrReloadAsync(_reopenPullButton),
             _actionTimeout,
             _actionRetryInterval);
+
+        if (!reopened.IsSuccess)
+        {
+            throw new InvalidOperationException(
+                $"close button never appeared after reopen (attempts={reopened.Attempts}, elapsed={reopened.Elapsed})");
+        }
 
         // the status badge re-renders after the button swap lands — wait for it too,
         // the test asserts on the badge, not the button

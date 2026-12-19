@@ -8,8 +8,6 @@ namespace Ui.Moodledemo.Tests.Support;
 
 public abstract class MoodledemoTestBase
 {
-    private const int ViewportWidth = 1440;
-    private const int ViewportHeight = 900;
     private const string PinnedLocale = "en-US";
     private const string MoodledemoArtifactsDirectory = "moodledemo-artifacts";
     internal const int UiTimeoutMs = Ui.Helpers.UiTimeout.UiTimeoutMs;
@@ -46,7 +44,7 @@ public abstract class MoodledemoTestBase
     {
         _context = await _browser!.NewContextAsync(new BrowserNewContextOptions
         {
-            ViewportSize = new ViewportSize { Width = ViewportWidth, Height = ViewportHeight },
+            ViewportSize = new ViewportSize { Width = UiViewport.Width, Height = UiViewport.Height },
             Locale = PinnedLocale
         });
         if (!IsCredentialEntryTest)

@@ -88,7 +88,7 @@ internal sealed class LoginPage(IPage page)
         // via href[*=LogoutPath] while the dropdown stays display:none
         var isClicked = await page.EvaluateAsync<bool>(
             $@"(() => {{
-                const link = document.querySelector(""a[href*='{MoodledemoEndpoints.LogoutPath}']"");
+                const link = document.querySelector(""{LogoutLinkSelector}"");
                 if (!link) return false;
                 link.click();
                 return true;
@@ -138,10 +138,9 @@ internal sealed class LoginPage(IPage page)
         var code = MoodledemoFixtures.LoginLabels
                 .FirstOrDefault(row => row.Code.Equals(htmlLang, StringComparison.OrdinalIgnoreCase))?.Code
             ?? MoodledemoFixtures.LoginPage
-                .Where(row => row.Lang.Equals(htmlLang, StringComparison.OrdinalIgnoreCase))
-                .Select(row => row.Code)
-                .FirstOrDefault(candidate => MoodledemoFixtures.LoginLabels.Any(label =>
-                    label.Code.Equals(candidate, StringComparison.OrdinalIgnoreCase)))
+                .FirstOrDefault(row => row.Lang.Equals(htmlLang, StringComparison.OrdinalIgnoreCase)
+                    && MoodledemoFixtures.LoginLabels.Any(label =>
+                        label.Code.Equals(row.Code, StringComparison.OrdinalIgnoreCase)))?.Code
             ?? MoodledemoFixtures.English.Code;
         var labels = MoodledemoFixtures.LoginLabels.Single(row =>
             row.Code.Equals(code, StringComparison.OrdinalIgnoreCase));
@@ -167,5 +166,7 @@ internal sealed class LoginPage(IPage page)
 
     private ILocator PasswordField => page.GetByRole(AriaRole.Textbox).Nth(1);
 
-    private readonly ILocator _logoutLink = page.Locator($"a[href*='{MoodledemoEndpoints.LogoutPath}']").First;
+    private static readonly string LogoutLinkSelector = $"a[href*='{MoodledemoEndpoints.LogoutPath}']";
+
+    private readonly ILocator _logoutLink = page.Locator(LogoutLinkSelector).First;
 }
