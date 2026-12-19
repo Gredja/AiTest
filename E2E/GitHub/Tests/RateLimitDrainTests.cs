@@ -77,6 +77,7 @@ public class RateLimitDrainTests : GitHubE2ETestBase
             "every counting API call must decrement the remaining quota");
         (remainingFirst - remainingLast).Should().BeGreaterThanOrEqualTo(DrainCallCount - 1,
             "each of this test's drain calls must be accounted in the headers");
-        resetTime.Should().BeAfter(DateTimeOffset.UtcNow, "reset must schedule the next quota window");
+        // skew margin: a fast local clock must not fail a correct server reset value
+        resetTime.Should().BeAfter(DateTimeOffset.UtcNow.AddMinutes(-1), "reset must schedule the next quota window");
     }
 }

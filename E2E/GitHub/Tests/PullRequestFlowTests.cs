@@ -1,4 +1,4 @@
-﻿using Core.Models.GitHub;
+using Core.Models.GitHub;
 using Core.Generators;
 using Core.Generators.GitHub;
 using Core.Config;
@@ -35,18 +35,35 @@ public class PullRequestFlowTests : GitHubE2ETestBase
         // request Head/Base map to nested response objects — asserted explicitly after merge below
         created.Data.ShouldMatchRequest(PullRequestGenerator.CreateWithTitle(title));
 
-        var merged = await Put<Dictionary<string, object>, PullRequestMergeModelResponse>(
-            GitHubEndpoints.RepoPullRequestMerge, new Dictionary<string, object>(), PullParams(pullNumber));
-        merged.ShouldHaveStatusCode(HttpStatusCode.OK);
-        merged.Data.Should().NotBeNull(MergeResponseHasBodyMessage);
-        merged.Data!.IsMerged.Should().BeTrue(MergeReportsMergedTrueMessage);
+        // a fresh PR can answer a transient 405 before it becomes mergeable — poll like
+        // MergePullRequestTests does instead of asserting the first attempt
+        var mergeResult = await WaitHelper.WaitUntilAsync(
+            () => Put<Dictionary<string, object>, PullRequestMergeModelResponse>(
+                GitHubEndpoints.RepoPullRequestMerge,
+                new Dictionary<string, object>(),
+                PullParams(pullNumber)),
+            response => response.StatusCode == HttpStatusCode.OK);
 
-        var pulls = await Get<List<PullRequestModelResponse>>(GitHubEndpoints.RepoPullRequests,
-            [.. TestRepoParam(), .. StateParam(GitHubEndpoints.StateAll)]);
-        pulls.ShouldHaveStatusCode(HttpStatusCode.OK);
-        var mergedPull = pulls.Data!.FirstOrDefault(pull => pull.Number == pullNumber);
-        mergedPull.Should().NotBeNull("created PR must be listed after merge");
-        mergedPull!.State.Should().Be(GitHubEndpoints.StateClosed, "merged PR must be closed");
+        mergeResult.IsSuccess.Should().BeTrue(
+            $"merge must return 200 once the PR is mergeable; elapsed {mergeResult.Elapsed}, attempts {mergeResult.Attempts}, last status {mergeResult.LastValue?.StatusCode}");
+        mergeResult.LastValue!.Data.Should().NotBeNull(MergeResponseHasBodyMessage);
+        mergeResult.LastValue!.Data!.IsMerged.Should().BeTrue(MergeReportsMergedTrueMessage);
+
+        // the list read can lag the merge — refresh until this PR shows closed and merged
+        var pullsResult = await WaitHelper.WaitUntilAsync(
+            () => Get<List<PullRequestModelResponse>>(GitHubEndpoints.RepoPullRequests,
+                [.. TestRepoParam(), .. StateParam(GitHubEndpoints.StateAll)]),
+            response => response.StatusCode == HttpStatusCode.OK
+                && response.Data is not null
+                && response.Data.Any(pull => pull.Number == pullNumber
+                    && pull.State == GitHubEndpoints.StateClosed
+                    && pull.MergedAt is not null));
+
+        pullsResult.IsSuccess.Should().BeTrue(
+            $"created PR must be listed as closed and merged after the merge; elapsed {pullsResult.Elapsed}, attempts {pullsResult.Attempts}, last status {pullsResult.LastValue?.StatusCode}");
+
+        var mergedPull = pullsResult.LastValue!.Data!.Single(pull => pull.Number == pullNumber);
+        mergedPull.State.Should().Be(GitHubEndpoints.StateClosed, "merged PR must be closed");
         mergedPull.MergedAt.Should().NotBeNull("merged PR must carry merged_at");
         mergedPull.Head.Ref.Should().Be(headBranch, "merged PR must keep the created head branch");
         mergedPull.Base.Ref.Should().Be(baseBranch, "merged PR must keep the scratch base branch");
