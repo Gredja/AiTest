@@ -230,6 +230,10 @@ internal sealed class HomePage(IPage page)
         return TextPatternsHelper.CollapseWhitespace(text);
     }
 
+    // Live-dump 2026-12-19 (locator-dump, anonymous home): 31 elements carry a role + accessible
+    // name and the content container is not among them — #page-content is an unlabelled layout
+    // div outside the a11y role set, so no role/name path exists and the DOM id is the only
+    // handle that reaches the overflow root (L-LOC-1 documented structural exception)
     internal async Task<(long ScrollWidth, long ClientWidth)> ReadPageOverflowAsync()
     {
         var scrollWidth = await page.EvaluateAsync<long>(

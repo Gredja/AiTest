@@ -49,8 +49,6 @@ public class GetRateLimitTests : GitHubTestBase
             AssertHelper.MarkInconclusive(
                 $"rate-limit quota exhausted (remaining {response.Data.Rate.Remaining}, limit {response.Data.Rate.Limit}, reset {response.Data.Rate.Reset}) — informational on live services");
         }
-
-        response.Data.Rate.Remaining.Should().BeGreaterThan(0);
     }
 
     [Test]

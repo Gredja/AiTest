@@ -322,7 +322,7 @@ Gredja/
 │   ├── GitHub/Helpers/             # ReleaseTestBase + GitBlobTestBase (узкие базы фикстур, наследуют GitHubTestBase)
 │   └── GitHub/Tests/               # Тесты GitHub API (Auth/, Issues/, Repos/ и др.)
 ├── E2E/                          # E2E тесты (цепочки связей)
-├── Ui/                           # UI-тесты (Playwright + Chromium, storageState); Ui/moodledemo/ — Moodle demo (мультиязычность, anonymous, категория MoodleDemo)
+├── Ui/                           # UI-тесты (Playwright + Chromium, storageState); Ui/Moodledemo/ — Moodle demo (мультиязычность, anonymous, категория MoodleDemo)
 ├── AllureAdapter/                  # Allure-адаптер
 ├── Scripts/                      # Скрипты (Tools/ — C#-консольный проект `dotnet run --project Scripts/Tools`: validate-skill (структурный линтер скиллов), locator-dump (one-shot CDP-дамп локаторов), slack-inbox (поллер Slack-канала → инъекция human-сообщений в живую сессию через `mimo serve`, sessionID опционален — без него сам выбирает свежую основную сессию; авто-подтверждение доставки в канал при `autoAck`); start-slack-inbox.ps1 — идемпотентный запуск всего пайплайна (secrets → serve → поллер), автозапуск — задача «Gredja Slack Inbox», её регистрация на новой машине описана в §3.2; без node/python. Остальное: allure-report, test-coverage, install-playwright, moodledemo-discover-langs, normalize-eol, validate-skill-report (валидатор JSON-контракта gen-скиллов), slack-notify-run (GitHub Actions → Slack), mcp-slack/ — конфиг локального Slack MCP-сервера)
 ├── Rules/                        # Правила кодирования

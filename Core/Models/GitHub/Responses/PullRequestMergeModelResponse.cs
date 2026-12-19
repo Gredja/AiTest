@@ -9,4 +9,7 @@ public class PullRequestMergeModelResponse
 
     [JsonPropertyName(JsonFields.Message)]
     public string Message { get; set; }
+
+    [JsonPropertyName(JsonFields.Sha)]
+    public string Sha { get; set; }
 }

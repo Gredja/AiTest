@@ -2,7 +2,7 @@
 
 How to test the Moodle demo multilingual site (`https://school.moodledemo.net`): language-agnostic locators, locale contract, HTTP-first L1, data-driven languages, and demo-environment safety.
 
-**Scope.** Covers the `Ui/moodledemo/` sibling project only. The `Ui/github/` UI tests have their own rules — `Rules/ui-testing.md` — and do not fall under these. Where a naming convention is needed for page/form classes, follow `Rules/code.md`; where a rule is not stated here, it is not required by the localization workflow.
+**Scope.** Covers the `Ui/Moodledemo/` sibling project only. The `Ui/github/` UI tests have their own rules — `Rules/ui-testing.md` — and do not fall under these. Where a naming convention is needed for page/form classes, follow `Rules/code.md`; where a rule is not stated here, it is not required by the localization workflow.
 
 ---
 
@@ -15,7 +15,7 @@ How to test the Moodle demo multilingual site (`https://school.moodledemo.net`):
 
 L1 is a **smoke** — it runs first, catches a broken site per language in seconds, and L2 only needs to run on languages that passed L1. L1 checks nothing visual — a wrong-looking but correctly-titled page passes L1 and is caught by L2.
 
-**Site identity (read-only).** The site under test is `https://school.moodledemo.net`, a Moodle demo instance whose switcher exposes **147 `?lang=` codes + default `en`** — the language set lives solely in `Ui/moodledemo/Fixtures/expected-langs.json` (`MoodledemoEndpoints` holds only the base URL and paths, no per-language constants). The language menu is read-only for tests — no writes, no state changes, no sign-in. L1/L2 contexts open the site as an anonymous visitor (no storageState, no auth); the documented exception is L3 (`AccountUiTests`), which signs in with the shared demo accounts.
+**Site identity (read-only).** The site under test is `https://school.moodledemo.net`, a Moodle demo instance whose switcher exposes **147 `?lang=` codes + default `en`** — the language set lives solely in `Ui/Moodledemo/Fixtures/expected-langs.json` (`MoodledemoEndpoints` holds only the base URL and paths, no per-language constants). The language menu is read-only for tests — no writes, no state changes, no sign-in. L1/L2 contexts open the site as an anonymous visitor (no storageState, no auth); the documented exception is L3 (`AccountUiTests`), which signs in with the shared demo accounts.
 
 ---
 
@@ -47,7 +47,7 @@ L1 is a **smoke** — it runs first, catches a broken site per language in secon
 
 ## L-DAT-1: language sets live in JSON fixtures
 
-- The set of supported languages, their `html lang` attribute, `dir` attribute, expected page titles, and expected header strings — all live in JSON fixtures (`Ui/moodledemo/Fixtures/expected-langs.json`)
+- The set of supported languages, their `html lang` attribute, `dir` attribute, expected page titles, and expected header strings — all live in JSON fixtures (`Ui/Moodledemo/Fixtures/expected-langs.json`)
 - A fixture entry defines: `code` (`ru`), `lang` (`ru`), `dir` (`ltr`), `title` (`В начало | Mount Orange`); sections: `home`, `loginPage`, `loginLabels`, `navLabels`, `scenarioCodes`, `calendarPageCodes`, `titleScripts`
 - **Why**: no `switch` statements, no per-language attributes, no compile-time language list. Adding a language = adding a JSON entry
 
@@ -120,11 +120,11 @@ L1 is a **smoke** — it runs first, catches a broken site per language in secon
 
 | Piece | Location | Role |
 |---|---|---|
-| Page/Form objects | `Ui/moodledemo/Pages/` | Per-component classes: `HomePage`, `LoginPage` |
-| Fixture data | `Ui/moodledemo/Fixtures/expected-langs.json` | Language sets + `loginLabels`, `navLabels`, `scenarioCodes`, `calendarPageCodes`, `titleScripts` |
+| Page/Form objects | `Ui/Moodledemo/Pages/` | Per-component classes: `HomePage`, `LoginPage` |
+| Fixture data | `Ui/Moodledemo/Fixtures/expected-langs.json` | Language sets + `loginLabels`, `navLabels`, `scenarioCodes`, `calendarPageCodes`, `titleScripts` |
 | Project helpers | `Ui/Helpers/` | `MoodledemoHttpHelper`, `SiteNavigationHelper`, `TextPatternsHelper`, `HtmlLocaleReaderHelper`, `PageLocaleReaderHelper`, `TitleScriptAssertHelper` |
-| Support (base, fixtures) | `Ui/moodledemo/Tests/Support/` | `MoodledemoTestBase`, `MoodledemoBrowser`, `MoodledemoFixtures`, `ScenarioCodes`, expectation records |
-| Tests | `Ui/moodledemo/Tests/` | `L1SmokeTests` (L1), `*UiTests.cs` (L2/L3) |
+| Support (base, fixtures) | `Ui/Moodledemo/Tests/Support/` | `MoodledemoTestBase`, `MoodledemoBrowser`, `MoodledemoFixtures`, `ScenarioCodes`, expectation records |
+| Tests | `Ui/Moodledemo/Tests/` | `L1SmokeTests` (L1), `*UiTests.cs` (L2/L3) |
 | Config | `Core/Config/MoodledemoEndpoints.cs` | Base URL, page paths (`/`, `/login/index.php`, `/calendar/view.php`, …), `lang` query key, title marker (no per-language constants — the fixture owns the language set) |
 | Rules | `Rules/localization-testing.md` | This file |
 

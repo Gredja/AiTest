@@ -76,7 +76,7 @@ Write-Host ""
 $serviceConfigs = @(
     @{ Name = "JsonPlaceholder"; EndpointsFile = "Core/Config/JsonPlaceholderEndpoints.cs"; TestDir = "Api/JsonPlaceholder/Tests"; Namespaces = @("Core/Models/JsonPlaceholder", "Api/JsonPlaceholder") }
     @{ Name = "GitHub";          EndpointsFile = "Core/Config/GitHubEndpoints.cs";          TestDir = "Api/GitHub/Tests";          Namespaces = @("Core/Models/GitHub", "Api/GitHub") }
-    @{ Name = "Moodledemo";      EndpointsFile = "Core/Config/MoodledemoEndpoints.cs";      TestDir = "Ui/moodledemo/Tests";       Namespaces = @("Ui/moodledemo") }
+    @{ Name = "Moodledemo";      EndpointsFile = "Core/Config/MoodledemoEndpoints.cs";      TestDir = "Ui/Moodledemo/Tests";       Namespaces = @("Ui/Moodledemo") }
 )
 $serviceNames = @($serviceConfigs | ForEach-Object { $_.Name })
 

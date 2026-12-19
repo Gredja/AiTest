@@ -51,19 +51,9 @@ public static class TestConfig
     public static int ExpectedUserCount => GetRequiredInt(JsonPlaceholder, "ExpectedUserCount");
 
     public static string GitHubBaseUrl => GetRequiredString(GitHub, BaseUrlKey);
-    public static string GitHubToken
-    {
-        get
-        {
-            var token = GitHub.TryGetProperty("Token", out var tokenValue) ? tokenValue.GetString() : null;
-            if (!string.IsNullOrEmpty(token))
-            {
-                return token;
-            }
-
-            return GetRequiredEnvironmentValue("GITHUB_PAT");
-        }
-    }
+    // Rules/git.md → Secrets: the token comes from the environment only — a JSON precedence
+    // would put a PAT on disk, which Rules/config.md → Settings files forbids
+    public static string GitHubToken => GetRequiredEnvironmentValue("GITHUB_PAT");
 
     public static string GitHubTestRepo => GetRequiredString(GitHub, TestRepoKey);
     public static string GitHubTestUsername => GetRequiredString(GitHub, "TestUsername");

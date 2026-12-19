@@ -16,6 +16,7 @@ namespace Api.GitHub.Issues;
 public class GetIssueByIdTests : GitHubTestBase
 {
     private int? _createdIssueNumber;
+    private int _issueNumber;
 
     [OneTimeSetUp]
     public async Task OneTimeSetup()
@@ -24,15 +25,21 @@ public class GetIssueByIdTests : GitHubTestBase
             [.. TestRepoParam(), .. StateParam(GitHubEndpoints.StateAll)]);
         issues.ShouldHaveStatusCode(HttpStatusCode.OK);
 
-        if (issues.Data!.Count == 0)
+        if (issues.Data is { Count: > 0 })
         {
-            var create = await Post<CreateIssueModelRequest, IssueModelResponse>(
-                GitHubEndpoints.RepoIssues,
-                IssueGenerator.CreateWithTitle(IssueContractCheckTitle),
-                TestRepoParam());
-            create.ShouldHaveStatusCode(HttpStatusCode.Created);
-            _createdIssueNumber = create.Data!.Number;
+            _issueNumber = issues.Data[0].Number;
+            return;
         }
+
+        // pristine sandbox: the by-id target must exist before any test runs
+        // (Rules/test-practices → Guarantee Data) — the created number IS the target
+        var create = await Post<CreateIssueModelRequest, IssueModelResponse>(
+            GitHubEndpoints.RepoIssues,
+            IssueGenerator.CreateWithTitle(IssueContractCheckTitle),
+            TestRepoParam());
+        create.ShouldHaveStatusCode(HttpStatusCode.Created);
+        _createdIssueNumber = create.Data!.Number;
+        _issueNumber = _createdIssueNumber.Value;
     }
 
     [Test]
@@ -41,7 +48,7 @@ public class GetIssueByIdTests : GitHubTestBase
     public async Task GetIssueById_ReturnsOk()
     {
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
-            [.. TestRepoParam(), .. IssueNumberParam(ExistingIssueNumber)]);
+            [.. TestRepoParam(), .. IssueNumberParam(_issueNumber)]);
 
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
     }
@@ -52,7 +59,7 @@ public class GetIssueByIdTests : GitHubTestBase
     public async Task GetIssueById_ResponseMatchesContract()
     {
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
-            [.. TestRepoParam(), .. IssueNumberParam(ExistingIssueNumber)]);
+            [.. TestRepoParam(), .. IssueNumberParam(_issueNumber)]);
 
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
         response.Data.Should().NotBeNull();
@@ -65,7 +72,7 @@ public class GetIssueByIdTests : GitHubTestBase
     public async Task GetIssueById_HasValidFields()
     {
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
-            [.. TestRepoParam(), .. IssueNumberParam(ExistingIssueNumber)]);
+            [.. TestRepoParam(), .. IssueNumberParam(_issueNumber)]);
 
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
         response.Data!.ShouldHaveValidFields();
@@ -117,7 +124,7 @@ public class GetIssueByIdTests : GitHubTestBase
     public async Task GetIssueById_TitleIsNotEmpty()
     {
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
-            [.. TestRepoParam(), .. IssueNumberParam(ExistingIssueNumber)]);
+            [.. TestRepoParam(), .. IssueNumberParam(_issueNumber)]);
 
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
         response.Data!.Title.Should().NotBeNullOrWhiteSpace();
@@ -129,9 +136,9 @@ public class GetIssueByIdTests : GitHubTestBase
     public async Task GetIssueById_RepeatedCalls_ReturnSameData()
     {
         var firstResponse = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
-            [.. TestRepoParam(), .. IssueNumberParam(ExistingIssueNumber)]);
+            [.. TestRepoParam(), .. IssueNumberParam(_issueNumber)]);
         var secondResponse = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
-            [.. TestRepoParam(), .. IssueNumberParam(ExistingIssueNumber)]);
+            [.. TestRepoParam(), .. IssueNumberParam(_issueNumber)]);
 
         firstResponse.ShouldHaveStatusCode(HttpStatusCode.OK);
         secondResponse.ShouldHaveStatusCode(HttpStatusCode.OK);
@@ -167,7 +174,7 @@ public class GetIssueByIdTests : GitHubTestBase
     public async Task GetIssueById_ContentTypeIsJson()
     {
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
-            [.. TestRepoParam(), .. IssueNumberParam(ExistingIssueNumber)]);
+            [.. TestRepoParam(), .. IssueNumberParam(_issueNumber)]);
 
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
         response.ContentType.Should().Contain(AssertHelper.JsonContentType);
@@ -180,7 +187,7 @@ public class GetIssueByIdTests : GitHubTestBase
     {
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         var response = await Get<IssueModelResponse>(GitHubEndpoints.RepoIssueById,
-            [.. TestRepoParam(), .. IssueNumberParam(ExistingIssueNumber)]);
+            [.. TestRepoParam(), .. IssueNumberParam(_issueNumber)]);
         stopwatch.Stop();
 
         AssertHelper.ShouldBeWithinResponseBudget(stopwatch.ElapsedMilliseconds);

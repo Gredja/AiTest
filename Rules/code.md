@@ -11,7 +11,10 @@
 - Lambda parameters: readable singular noun matching the element type (`product => product.Id`, `comment => comment.PostId`), never single-letter (`p =>`, `c =>`)
 - Helper classes: suffix `Helper` (`RetryHelper`, `WaitHelper`, `ArtifactNamingHelper`) — mandatory for
   every behavioral (method-bearing) class placed in a `Helpers/` layer. Pure constant holders and
-  result records are not helpers and keep descriptive nouns (`UiTimeout`, `TestDataConstants`, `WaitResult`)
+  result records are not helpers and keep descriptive nouns (`UiTimeout`, `TestDataConstants`, `WaitResult`).
+  Test infrastructure that File Layout explicitly places in a `Helpers/` layer (the `*TestBase` classes,
+  e.g. `GitHubTestBase`) is not a helper either — it keeps the `TestBase` name, since a base fixture is
+  not a helper and renaming it to `*HelperBase` would say the wrong thing
 - Generator classes: suffix `Generator` (`DataGenerator`) — see File Layout: generators live in their
   own folder, never inside `Helpers/`
 

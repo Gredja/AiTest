@@ -444,7 +444,7 @@ Ui/
 │           ├── Login/                # LoginSignInTests.cs, AuthStateUiTests.cs, LogoutSignOutTests.cs, AnonAccessUiTests.cs
 │           ├── Pulls/                # PullsUiTests.cs, PullFlowUiTests.cs
 │           └── Repository/           # RepositoryUiTests.cs, BranchesUiTests.cs
-└── moodledemo/                   # Moodle demo multilingual site (site-scoped sibling of github/)
+└── Moodledemo/                   # Moodle demo multilingual site (site-scoped sibling of github/)
     ├── Pages/                      # HomePage.cs, LoginPage.cs (language-agnostic locators, L-LOC-1)
     ├── Fixtures/
     │   └── expected-langs.json      # code → { lang, dir, title } + loginLabels + navLabels + calendarPageCodes + titleScripts — the only source of localized strings

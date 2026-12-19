@@ -32,4 +32,7 @@ public class IssueModelResponse : IdModel<long>
 
     [JsonPropertyName(JsonFields.UpdatedAt)]
     public DateTime UpdatedAt { get; set; }
+
+    [JsonPropertyName(JsonFields.Comments)]
+    public int Comments { get; set; }
 }

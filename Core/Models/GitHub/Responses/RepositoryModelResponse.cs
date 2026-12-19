@@ -1,4 +1,4 @@
-﻿using Core.Attributes;
+using Core.Attributes;
 using Core.Models.Generic;
 using System.Text.Json.Serialization;
 
@@ -44,4 +44,7 @@ public class RepositoryModelResponse : IdModel<long>
 
     [JsonPropertyName(JsonFields.OpenIssuesCount)]
     public int OpenIssuesCount { get; set; }
+
+    [JsonPropertyName(JsonFields.Visibility)]
+    public string Visibility { get; set; }
 }

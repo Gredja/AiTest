@@ -13,7 +13,7 @@ Gredja — .NET 11.0 test automation solution (NUnit, RestSharp, Playwright). Se
 
 - Repo: https://github.com/Gredja/AiTest.git
 - Branch: `main`, changes in `features/<topic>`
-- Test projects: `Api/` (API tests), `E2E/` (scenario chains), `Ui/github/` + `Ui/moodledemo/` (Playwright UI)
+- Test projects: `Api/` (API tests), `E2E/` (scenario chains), `Ui/github/` + `Ui/Moodledemo/` (Playwright UI)
 - Test base classes: `JsonPlaceholderRequestHelper`, `GitHubRequestHelper`, `GitHubTestBase` (Core/Helpers); `GitHubE2ETestBase` (E2E/GitHub); `GitHubUiTestBase` (Ui/github/Tests/Support)
 - Endpoints: `Core/Config/JsonPlaceholderEndpoints.cs`, `Core/Config/GitHubEndpoints.cs`, `Core/Config/MoodledemoEndpoints.cs`
 
