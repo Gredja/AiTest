@@ -4,7 +4,6 @@ using Core.Generators.GitHub;
 using Core.Helpers;
 using Core.Helpers.GitHub;
 using Core.Models.GitHub;
-using Core.Models.Generic;
 using FluentAssertions;
 using Microsoft.Playwright;
 using NUnit.Framework.Interfaces;

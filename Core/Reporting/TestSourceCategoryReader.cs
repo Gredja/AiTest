@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
+using Core.Logging;
 
-namespace Core.Logging;
+namespace Core.Reporting;
 
 internal static class TestSourceCategoryReader
 {

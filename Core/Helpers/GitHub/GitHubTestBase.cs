@@ -1,7 +1,6 @@
 using Core.Config;
 using Core.Generators;
 using Core.Generators.GitHub;
-using Core.Models.Generic;
 using Core.Models.GitHub;
 using RestSharp;
 using System.Net;

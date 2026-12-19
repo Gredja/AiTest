@@ -1,5 +1,4 @@
 using Core.Config;
-using Core.Models.Generic;
 using JsonFields = Core.Models.GitHub.JsonFields;
 
 namespace Core.Helpers.GitHub;

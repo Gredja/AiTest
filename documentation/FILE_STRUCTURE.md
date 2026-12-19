@@ -131,14 +131,15 @@ Core/
 │   ├── GitHub/
 │   │   ├── GitHubCleanupHelper.cs # shared cleanup core (Api/E2E delegation + Ui composition)
 │   │   ├── GitHubParamHelper.cs
-│   │   ├── GitHubTestBase.cs          # API/E2E test base — shared with E2E → Core/Helpers/<Service>/ (Rules/code.md → File Layout)
-│   │   └── UiSandboxCleanupHelper.cs # UI sandbox (gredjapl/ui-sandbox) via GITHUB_UI_PAT
+│   │   └── GitHubTestBase.cs          # API/E2E test base — shared with E2E → Core/Helpers/<Service>/ (Rules/code.md → File Layout)
 │   ├── Http/
 │   │   ├── GitHubRequestHelper.cs
 │   │   ├── JsonPlaceholderRequestHelper.cs
 │   │   └── RequestHelper.cs
 │   ├── Params/
-│   │   └── ParamHelper.cs         # shared IdParam + UrlSegment/Query primitives for param helpers
+│   │   ├── ParamHelper.cs         # shared IdParam + UrlSegment/Query primitives for param helpers
+│   │   ├── ParamType.cs           # transport kind of a param
+│   │   └── RequestDictionaryModel.cs # raw Dictionary<string, object> wire payload
 │   └── Waiting/
 │       ├── WaitDiagnosticsHelper.cs # shared wait-failure message tail (elapsed/attempts/status)
 │       ├── WaitHelper.cs          # generic async WaitUntilAsync polling
@@ -158,19 +159,16 @@ Core/
 │   ├── TestOutcomeWriter.cs       # appends one JSON line per finished test
 │   ├── TestStatusNames.cs         # shared wire status strings (passed/skipped/failed)
 │   ├── TestRunWorkspace.cs        # temp workspace %TEMP%\GredjaTestRun (raw logs)
-│   └── TestSourceCategoryReader.cs # fixture/category from test sources
 ├── Reporting/
 │   ├── TestRunReportGenerator.cs  # writes TestResults/TestRunReport-*.md (teardown)
 │   ├── ArtifactRetention.cs       # 7-day age cleanup: allure-results, TestResults, .mimocode/reviews, %TEMP%\gredja-audit
+│   ├── TestSourceCategoryReader.cs # fixture/category parsed from test sources
 │   └── TestRunRow.cs
 ├── Models/
 │   ├── Generic/
-│   │   ├── Responses/
-│   │   │   └── ErrorMessageModelResponse.cs
+│   │   ├── ErrorMessageModelResponse.cs
 │   │   ├── IdModel.cs
 │   │   ├── JsonFields.cs
-│   │   ├── ParamType.cs
-│   │   ├── RequestDictionaryModel.cs
 │   │   ├── ShaModel.cs
 │   │   └── UserOwnedModel.cs
 │   ├── JsonPlaceholder/
@@ -374,11 +372,11 @@ Api/
 ```
 AllureAdapter/
 ├── AllureAdapter.csproj
-└── Helpers/                      # flat infra layout by design (constants/attribute/models in one folder)
+├── AllureNUnitAttribute.cs       # NUnit ITestAction decoration (an attribute is not a helper)
+└── Helpers/                      # flat infra layout by design (constants/models in one folder)
     ├── AllureConstants.cs
     ├── AllureHelper.cs
     ├── AllureJsonWriterHelper.cs
-    ├── AllureNUnitAttribute.cs
     ├── AllureSkippedTestWriterHelper.cs
     ├── AllureTestResultBuilderHelper.cs
     ├── ContainerInfo.cs
@@ -430,6 +428,7 @@ Ui/
 │   ├── TabCountParserHelper.cs
 │   ├── TextPatternsHelper.cs
 │   ├── TitleScriptAssertHelper.cs
+│   ├── UiSandboxCleanupHelper.cs   # UI sandbox (gredjapl/ui-sandbox) via GITHUB_UI_PAT
 │   └── UiTimeout.cs               # shared timeout constant (constants holder — not a helper)
 ├── github/                       # all GitHub UI tests (site-scoped; future sites — sibling folders)
 │   ├── Pages/                      # pages + forms — single home of locators

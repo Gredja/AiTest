@@ -54,7 +54,8 @@ project-wide decision (audit rows 85–87):
   - Shared param-building primitives (`ParamHelper`: `IdParam`, `UrlSegment`, `Query`) → `Core/Helpers/Params/ParamHelper.cs`
   - Never place E2E-needed code in `Api/` — the E2E project has no reference to `Api`
 - **Folder naming convention** — code-facing folders are PascalCase (`Core/`, `AllureAdapter/`,
-  `Scripts/`); content/material folders at the repo root are lowercase (`documentation/`,
+  `Scripts/`, `Rules/` — the rule files are code-facing contract, not content material);
+  content/material folders at the repo root are lowercase (`documentation/`,
   `education/`, `research/`, `backups/`, `output/`); inside one layer keep a stable grammatical
   form — plural for collections (`Attributes/`, `Helpers/`, `Models/`), activity nouns
   (`Config/`, `Logging/`, `Reporting/`) are accepted as-is: never rename folders purely for

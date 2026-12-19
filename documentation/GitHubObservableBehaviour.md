@@ -3,7 +3,7 @@
 **Project:** Gredja (.NET 11.0)
 **API Under Test:** GitHub REST API v3 (https://api.github.com)
 **Date:** 2026-02-21
-**Last verified:** 2026-10-16 (section probes carried through §29)
+**Last verified:** 2026-12-03 (section probes carried through §29; inline probes in §21/§25 ran to this date)
 **Scope:** GET (Phase 1) + POST/PATCH/DELETE (single-write tests in `Api/` + E2E scenario chains)
 **Test Plan / scope:** [GitHubTestingStructure.md](GitHubTestingStructure.md) (phases, entry/exit criteria; plans in `.mimocode/plans/` are deleted after implementation)
 
@@ -36,7 +36,7 @@ Full definitions and rules: `Rules/categories.md`. One service category on class
 | `Smoke` | Basic functionality — not empty, correct count, content-type | `*_ReturnsNonEmptyList`, `*_ContentTypeIsJson` |
 | `Regression` | Schema / field validation via attributes | `*_EachItemHasValidFields`, `*_HasValidFields` |
 | `Negative` | Error handling — non-existent ID, bad input, missing auth | `*_NonExistentId_*`, `*_ZeroId_*` |
-| `Performance` | Response time (GET list endpoints only) | `*_ResponseTimeIsAcceptable` |
+| `Performance` | Response time — GET list endpoints and write-visibility timing (`*_RecordVisibleWithinTimeLimit` / `*_AppearsWithinTimeLimit` on POST flows, per Rules/test-practices) | `*_ResponseTimeIsAcceptable`, `*_RecordVisibleWithinTimeLimit`, `*_AppearsWithinTimeLimit` |
 
 ---
 
@@ -163,7 +163,8 @@ Full definitions and rules: `Rules/categories.md`. One service category on class
 - No auth header → 401, body has `message` (string: "Requires authentication"), `documentation_url` (url)
 - Invalid token → 401, body has `message` (string: "Bad credentials"), `documentation_url` (url)
 - Token with wrong scope → 403, body has `message` (string), `documentation_url` (url)
-- Ceiling = 2 active testable negatives < 5 floor: the 403 wrong-scope mode needs a second scopeless token that the suite does not hold; path/query surfaces are absent (ceiling rule)
+- Malformed `Authorization` header value → 401, body has `message` (string: "Bad credentials") (`AuthNegativeTests` Description 5.10)
+- Ceiling: none needed — 5 active negatives for this endpoint (fixture 5.5/5.7 + `AuthNegativeTests` 5.8/5.9/5.10); the 403 wrong-scope mode still needs a second scopeless token that the suite does not hold, and path/query surfaces are absent (ceiling rule for those modes)
 
 ---
 
@@ -206,7 +207,7 @@ Full definitions and rules: `Rules/categories.md`. One service category on class
 
 ---
 
-## 7. GET /repos/{owner}/{repo}/issues/{number}
+## 7. GET /repos/{owner}/{repo}/issues/{issue_number}
 
 - Response status is 200 OK
 - Response body is a JSON object
@@ -222,7 +223,7 @@ Full definitions and rules: `Rules/categories.md`. One service category on class
 
 ---
 
-## 8. GET /repos/{owner}/{repo}/issues/{number}/comments
+## 8. GET /repos/{owner}/{repo}/issues/{issue_number}/comments
 
 - Response status is 200 OK
 - Response body is a JSON array
@@ -577,11 +578,11 @@ All write operations target the sandbox repo `Gredja/AiTest`. Require `Authoriza
 - `labels: null` (JSON null instead of array/absent) → 422 Unprocessable Entity, body has `message` (string: `Invalid request.\n\nFor 'properties/labels', nil is not an array.`) — optional fields must be omitted, not sent as null
 - Invalid token → 401, body has `message` (string: "Bad credentials")
 - Non-existent repo → 404, body has `message` (string: "Not Found")
-- Floor status: POST /issues ≥5 floor met by `CreateIssueNegativeTests` (6 active) — `CreateIssueVisibilityTests` is a Performance-only fixture for the same endpoint by design (per-endpoint floor, not per-file)
+- Floor status: POST /issues ≥5 floor met by `CreateIssueNegativeTests` (7 active) — `CreateIssueVisibilityTests` is a Performance-only fixture for the same endpoint by design (per-endpoint floor, not per-file)
 
 ---
 
-## 18. POST /repos/{owner}/{repo}/issues/{number}/comments
+## 18. POST /repos/{owner}/{repo}/issues/{issue_number}/comments
 
 - Request body: `body` (string, required)
 - Response status is 201 Created
@@ -597,7 +598,7 @@ All write operations target the sandbox repo `Gredja/AiTest`. Require `Authoriza
 
 ---
 
-## 19. PATCH /repos/{owner}/{repo}/issues/{number}
+## 19. PATCH /repos/{owner}/{repo}/issues/{issue_number}
 
 - Request body: any subset of `title` (string), `body` (string), `state` (string: "open" | "closed"), `labels` (array of strings)
 - Response status is 200 OK
@@ -618,7 +619,7 @@ All write operations target the sandbox repo `Gredja/AiTest`. Require `Authoriza
 
 ---
 
-## 20. DELETE /repos/{owner}/{repo}/issues/{number}/comments/{comment_id}
+## 20. DELETE /repos/{owner}/{repo}/issues/comments/{comment_id}
 
 - Response status is 204 No Content
 - Response body is empty
@@ -681,7 +682,7 @@ All write operations target the sandbox repo `Gredja/AiTest`. Require `Authoriza
 
 ---
 
-## 24. DELETE /repos/{owner}/{repo}/issues/{number}
+## 24. DELETE /repos/{owner}/{repo}/issues/{issue_number}
 
 - Response status is **404 Not Found** — the endpoint is absent from the current REST API (verified probe 2026-10-08: freshly created issue → 404 with `message` "Not Found")
 - Earlier documentation claiming 204 was wrong; consistent with the §17 cleanup note (close issues via PATCH, never DELETE)
@@ -933,7 +934,7 @@ byte-for-byte (blob sha matches `sha1` of the raw string, not of any decoded for
 
 | Category | Endpoints | SLA | Rationale |
 |---|---|---|---|
-| Single resource | /repos/{owner}/{repo}, /users/{username}, /issues/{number}, /branches/{branch} | < 1s | Simple lookup by ID, minimal processing |
+| Single resource | /repos/{owner}/{repo}, /users/{username}, /issues/{issue_number}, /branches/{branch} | < 1s | Simple lookup by ID, minimal processing |
 | List resources | /repositories, /users/{username}/repos, /repos/{owner}/{repo}/branches | < 2s | Pagination overhead, multiple items |
 | Filtered lists | /repos/{owner}/{repo}/issues, /pulls, /comments | < 2s | Query filtering + sorting |
 | Metadata | /repos/{owner}/{repo}/languages, /topics, /tags, /contributors | < 2s | Aggregation over repo data |

@@ -1,6 +1,7 @@
 using Core.Config;
+using Core.Helpers.GitHub;
 
-namespace Core.Helpers.GitHub;
+namespace Ui.Helpers;
 
 public class UiSandboxCleanupHelper : GitHubCleanupHelper
 {

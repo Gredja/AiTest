@@ -62,7 +62,7 @@ When generating or reviewing GitHub UI tests, the AI agent:
 - URL: `.../issues` — verified 2026-10-13, re-verified 2026-11-23
 - `heading "Issues" level=1` · `link "New issue"` — verified 2026-10-13, re-verified 2026-11-16 and 2026-11-23; the sidebar also renders `heading "Issues" level=2` — pin `Level = 1` on the heading locator (verified 2026-11-12)
 - Empty state: `heading "No results matched your search"` (dump showed level=2 on the empty sandbox; locator must not pin level) — verified 2026-10-13, re-verified 2026-11-23
-- Tab counter renders `Open (0)` both anonymous and authenticated (the 2026-10-13 claim of `Open 0` authenticated did not reproduce on re-check 2026-10-19) — parse with `Open\D*(\d+)` regex; `link "Open (0)"` re-verified on the live list — verified 2026-11-12, re-verified 2026-11-23
+- Tab counter renders `Open (0)` both anonymous and authenticated (the 2026-10-13 claim of `Open 0` authenticated did not reproduce on re-check 2026-10-19) — accept both `Open (3)` and `Open 3` shapes: `TabCountParserHelper` matches `(\d+)\)?\s*$`, so the parenthesised and bare forms both parse; `link "Open (0)"` re-verified on the live list — verified 2026-11-12, re-verified 2026-11-23
 
 ## Page: Issue create form (UI-5, ui-sandbox)
 
