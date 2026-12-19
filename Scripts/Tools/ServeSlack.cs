@@ -6,8 +6,7 @@ using System.Text.Json.Serialization;
 
 namespace Gredja.Tools;
 
-// Line-delimited JSON-RPC MCP server over stdio (post_message, list_channels,
-// get_channel_history). Mirrors the retired mcp-slack/server.mjs one-to-one for the
+// Mirrors the retired mcp-slack/server.mjs one-to-one for the
 // original two tools: same handshake, error codes, tool schemas, stderr-only
 // diagnostics — stdout carries the protocol exclusively.
 internal static class ServeSlack

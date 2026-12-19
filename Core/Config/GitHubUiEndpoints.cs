@@ -2,8 +2,6 @@ namespace Core.Config;
 
 public static class GitHubUiEndpoints
 {
-    // Browser routes for the configured test repo (Ui.TestRepo) — UI page-objects build
-    // URLs from here, never inline (Rules/config.md → Endpoints)
     public static string RepoPath => $"/{TestConfig.UiTestRepo}";
     public static string IssuesPath => $"{RepoPath}/issues";
     public static string NewIssuePath => $"{IssuesPath}/new";

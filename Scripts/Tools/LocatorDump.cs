@@ -5,7 +5,6 @@ using Microsoft.Playwright;
 
 namespace Gredja.Tools;
 
-// One-shot accessibility-tree dump for UI-locator authoring (Rules/ui-testing.md → Locators).
 // Behaviour mirrors the retired locator-dump.mjs: same CLI flags, same stdout line format,
 // same stderr progress lines — parity diffs against the node version are the acceptance test.
 internal static class LocatorDump
@@ -38,6 +37,7 @@ internal static class LocatorDump
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
+    // Any run of whitespace — collapses accessible-name padding before comparison.
     private static readonly System.Text.RegularExpressions.Regex _whitespaceRegex = new(@"\s+");
 
     private static readonly string[] _platformDirectories = ["chrome-win64", "chrome-win", "chrome-linux"];

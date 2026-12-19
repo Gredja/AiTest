@@ -39,7 +39,6 @@ internal sealed class IssueCreatePage(IPage page)
         }
 
         await _descriptionTextbox.FillAsync(description);
-        // accessible name includes the shortcut hint: "Create ( control enter )"
         await _createIssueButton.ClickAsync();
 
         // submit is a POST followed by a client-side redirect — wait for the heading that only exists
@@ -68,6 +67,7 @@ internal sealed class IssueCreatePage(IPage page)
     private readonly ILocator _createIssueHeading = page.GetByRole(AriaRole.Heading, new() { Name = "Create new issue" });
     private readonly ILocator _titleTextbox = page.GetByRole(AriaRole.Textbox, new() { Name = "Add a title" });
     private readonly ILocator _descriptionTextbox = page.GetByRole(AriaRole.Textbox, new() { Name = "Markdown value" });
+    // accessible name includes the shortcut hint: "Create ( control enter )"
     private readonly ILocator _createIssueButton = page.GetByRole(AriaRole.Button, new() { Name = "Create ( control enter )" });
     private readonly ILocator _issueHeadings = page.GetByRole(AriaRole.Heading);
     private readonly ILocator _validationErrorText = page.GetByText("Title can not be empty");

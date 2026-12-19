@@ -13,8 +13,11 @@ internal class SkillValidator
     private const int CompatibilityMinLength = 1;
     private const int CompatibilityMaxLength = 500;
 
+    // Kebab-case slug: lowercase letters/digits joined by single dashes, e.g. `api-test-gen`.
     private static readonly Regex _kebabRegex = new("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.Compiled);
+    // YAML frontmatter block: opening `---` line, body, closing `---` line — e.g. `---\nname: x\n---\n`.
     private static readonly Regex _frontmatterRegex = new(@"^---\s*\n(.*?)\n---\s*\n?", RegexOptions.Singleline);
+    // Skill-relative reference path under `scripts/`, `references/` or `assets/`, e.g. `references/plan-gate.md`.
     private static readonly Regex _referenceRegex = new(@"(?:scripts|references|assets)/[\w./-]*\w");
     private static readonly string[] _reservedWords = ["claude", "anthropic"];
     private static readonly string[] _whenCues = ["use when", "use this", "use for", "trigger", "use it when"];

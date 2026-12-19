@@ -4,10 +4,8 @@ using System.Text.Json;
 
 namespace Gredja.Tools;
 
-// Long-running poller: reads new human messages from a Slack channel and injects
-// them into a live MiMoCode session through a fixed-port `mimo serve` listener
-// (POST /session/{id}/message). Polling happens on the Slack side (plain HTTP,
-// zero model tokens); a delivered message becomes a regular session turn.
+// Polls the Slack side over plain HTTP on purpose: an idle inbox must cost zero model
+// tokens; a delivered message then lands as a regular turn on the serve listener.
 internal static class SlackInbox
 {
     private const string TokenVariable = "SLACK_BOT_TOKEN";
