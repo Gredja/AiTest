@@ -19,6 +19,8 @@ public static class TestDataConstants
     public const string EntryCriteriaRepoDataMessage = "repo must keep data — Entry Criteria, documentation/GitHubTestingStructure.md";
     public const string EntryCriteriaPullRequestMessage = "repo must keep at least one PR — Entry Criteria, documentation/GitHubTestingStructure.md";
     public const string IssueContractCheckTitle = "Test issue for contract check";
+    public const string BugLabel = "bug";
+    public const string UrgentLabel = "urgent";
     public const string IssueListNotEmptyMessage = "Setup should have guaranteed at least one issue";
     public const string PatchPersistTitleMessage = "PATCH must persist the new title";
     public const string ClosedStatePersistMessage = "closed state must persist";

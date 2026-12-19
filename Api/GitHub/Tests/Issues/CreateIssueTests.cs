@@ -6,6 +6,7 @@ using Core.Helpers.GitHub;
 using System.Net;
 using FluentAssertions;
 using static Core.Helpers.GitHub.GitHubParamHelper;
+using static Core.Helpers.TestDataConstants;
 
 namespace Api.GitHub.Issues;
 
@@ -16,7 +17,7 @@ public class CreateIssueTests : GitHubTestBase
 {
     private readonly List<int> _createdIssueNumbers = [];
     private const int LongTitleLength = 65536;
-    private static readonly List<string> _testIssueLabels = ["bug", "urgent"];
+    private static readonly List<string> _testIssueLabels = [BugLabel, UrgentLabel];
     private static readonly string _markdownBody = "# Heading\n\n**bold** and <b>html</b> [link](https://example.com)";
 
     [Test]
