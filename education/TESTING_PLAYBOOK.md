@@ -37,8 +37,9 @@
 - **Blocking waits go to the background.** Long test runs, CI polling, retries — delegate to a
   background subagent/job; keep the main thread responsive. A single quick API call is fine inline.
 - **Hygiene:** finished plans are deleted immediately after implementation; artifacts older than
-  7 days are purged by age-based cleanup; after structural changes sync documentation and any
-  tracked backup copies in the same change.
+  7 days are purged by age-based cleanup, and every new artifact output directory is registered
+  in that sweep in the same commit that introduces it (unbounded growth is not allowed); after
+  structural changes sync documentation and any tracked backup copies in the same change.
 
 ---
 

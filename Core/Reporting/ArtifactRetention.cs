@@ -8,6 +8,10 @@ internal static class ArtifactRetention
     internal const int RetentionDays = 7;
     internal const string AllFilesSearchPattern = "*";
 
+    // Part-files are orphaned only when an audit dies before Step 4; the skill's pre-spawn
+    // clear covers the next run, this covers the case where there is no next run.
+    private const string AuditPartsDirName = "gredja-audit";
+
     internal static void CleanupAccumulated(string? root)
     {
         if (root is null)
@@ -17,6 +21,8 @@ internal static class ArtifactRetention
 
         DeleteOlderThan(Path.Combine(root, TestConfig.AllureResultsDirName));
         DeleteOlderThan(Path.Combine(root, TestConfig.ResultsDirName));
+        DeleteOlderThan(Path.Combine(root, ".mimocode", "reviews"));
+        DeleteOlderThan(Path.Combine(Path.GetTempPath(), AuditPartsDirName));
     }
 
     private static void DeleteOlderThan(string directory)
