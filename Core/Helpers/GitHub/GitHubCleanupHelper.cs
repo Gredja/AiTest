@@ -1,7 +1,6 @@
 using Core.Config;
 using Core.Generators.GitHub;
 using Core.Logging;
-using Core.Models.Generic;
 using Core.Models.GitHub;
 using NUnit.Framework;
 using RestSharp;

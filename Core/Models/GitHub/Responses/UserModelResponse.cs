@@ -1,4 +1,4 @@
-﻿using Core.Attributes;
+using Core.Attributes;
 using Core.Models.Generic;
 using System.Text.Json.Serialization;
 
@@ -24,4 +24,7 @@ public class UserModelResponse : IdModel<long>
     public int? Followers { get; set; }
 
     public int? Following { get; set; }
+
+    [JsonPropertyName(JsonFields.HtmlUrl)]
+    public string HtmlUrl { get; set; }
 }

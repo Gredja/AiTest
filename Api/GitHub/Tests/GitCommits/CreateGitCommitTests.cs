@@ -12,7 +12,6 @@ namespace Api.GitHub.GitCommits;
 [Category("GitHub")]
 public class CreateGitCommitTests : GitHubTestBase
 {
-    // Ceiling: 5 active negatives — distinct useful failure modes are exhausted.
     // parents is wire-optional (POST without it → 201, probed 2026-10-22), so no
     // MissingParents negative exists; [RequiredField] on Parents is the client contract
     private const string ProbeCommitMessage = "phase1 invalid-sha probe message";

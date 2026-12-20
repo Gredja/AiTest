@@ -54,7 +54,7 @@ public class IssueUiTests : GitHubUiTestBase
 
     [Test]
     [Category("Regression")]
-    [Description("UI-6 Issue close via UI: shows Closed status")]
+    [Description("UI-6 Issue close via UI: shows Done status")]
     public async Task IssueClose_ViaUI_ShowsClosedBadge()
     {
         var issueNumber = await CreateIssueViaApiAsync(_createdIssueNumbers);
@@ -62,7 +62,8 @@ public class IssueUiTests : GitHubUiTestBase
 
         await Browser.IssueDetailPage.CloseAsync();
 
-        (await Browser.IssueDetailPage.HasClosedStatusAsync()).Should().BeTrue("status must flip to Closed");
+        (await Browser.IssueDetailPage.HasClosedStatusAsync()).Should().BeTrue(
+            "status must flip to Done — GitHub renamed the closed-issue badge");
     }
 
     [Test]
@@ -90,7 +91,8 @@ public class IssueUiTests : GitHubUiTestBase
 
         await Browser.IssueDetailPage.ReopenAsync();
 
-        (await Browser.IssueDetailPage.HasOpenStatusAsync()).Should().BeTrue("status must flip back to Open");
+        (await Browser.IssueDetailPage.HasCloseIssueButtonAsync()).Should().BeTrue(
+            "the Close issue button must be back — only an open issue offers it (the status pill text is repo-configured: Backlog in ui-sandbox, Open in AiTest)");
     }
 
     [Test]

@@ -10,18 +10,18 @@ public static class JsonPlaceholderEndpoints
 
     public const string Comments = "/comments";
     public const string CommentsById = "/comments/{id}";
-    public const string CommentsByPost = "/comments";
+    public const string CommentsByPost = Comments;
 
     public const string Albums = "/albums";
     public const string AlbumsById = "/albums/{id}";
-    public const string AlbumsByUser = "/albums";
+    public const string AlbumsByUser = Albums;
 
     public const string Photos = "/photos";
     public const string PhotosById = "/photos/{id}";
-    public const string PhotosByAlbum = "/photos";
+    public const string PhotosByAlbum = Photos;
 
     public const string Todos = "/todos";
-    public const string TodosByUser = "/todos";
+    public const string TodosByUser = Todos;
     public const string TodosById = "/todos/{id}";
 
     public const string Users = "/users";

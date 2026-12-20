@@ -11,16 +11,16 @@ internal sealed class CodePage(IPage page) : RepositoryPageBase(page)
     private static readonly TimeSpan _presenceTimeout =
         TimeSpan.FromMilliseconds(UiTimeout.UiTimeoutMs);
 
-    internal async Task OpenAsync() => await _page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.TreePath(GitHubEndpoints.DefaultBranch)}");
+    internal async Task OpenAsync() => await _page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.TreePath(GitHubEndpoints.DefaultBranch)}");
 
     internal async Task OpenFolderAsync(string branchName, string folderName) =>
-        await _page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.TreeFolderPath(branchName, folderName)}");
+        await _page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.TreeFolderPath(branchName, folderName)}");
 
     internal async Task<bool> HasFileAsync(string fileName) =>
         await _fileLinks.Filter(new() { HasTextString = fileName }).CountAsync() > 0;
 
     internal async Task OpenReadmeFileAsync() =>
-        await _page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.BlobPath(GitHubEndpoints.DefaultBranch, "README.md")}");
+        await _page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.BlobPath(GitHubEndpoints.DefaultBranch, "README.md")}");
 
     // The blob page renders markdown after navigation (and GitHub now shows a
     // Preview/Code toggle) — the outcome must be awaited, never sampled once
@@ -30,7 +30,7 @@ internal sealed class CodePage(IPage page) : RepositoryPageBase(page)
             count => count > 0)).IsSuccess;
 
     internal async Task OpenCommitsAsync() =>
-        await _page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.CommitsPath}");
+        await _page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.CommitsPath}");
 
     internal async Task<WaitResult<bool>> WaitForCommitAsync(string message) =>
         await WaitHelper.WaitUntilAsync(

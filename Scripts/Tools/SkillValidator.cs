@@ -12,9 +12,14 @@ internal class SkillValidator
     private const int MinDescriptionLength = 40;
     private const int CompatibilityMinLength = 1;
     private const int CompatibilityMaxLength = 500;
+    private const string SkillFileName = "SKILL.md";
+    private const string FrontmatterDelimiter = "---";
 
+    // Kebab-case slug: lowercase letters/digits joined by single dashes, e.g. `api-test-gen`.
     private static readonly Regex _kebabRegex = new("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.Compiled);
+    // YAML frontmatter block: opening `---` line, body, closing `---` line — e.g. `---\nname: x\n---\n`.
     private static readonly Regex _frontmatterRegex = new(@"^---\s*\n(.*?)\n---\s*\n?", RegexOptions.Singleline);
+    // Skill-relative reference path under `scripts/`, `references/` or `assets/`, e.g. `references/plan-gate.md`.
     private static readonly Regex _referenceRegex = new(@"(?:scripts|references|assets)/[\w./-]*\w");
     private static readonly string[] _reservedWords = ["claude", "anthropic"];
     private static readonly string[] _whenCues = ["use when", "use this", "use for", "trigger", "use it when"];
@@ -47,16 +52,16 @@ internal class SkillValidator
             _errors.Add($"folder name {Repr(folder)} is not kebab-case (lowercase, digits, hyphens only)");
         }
 
-        if (!entries.Contains("SKILL.md"))
+        if (!entries.Contains(SkillFileName))
         {
             var near = entries.FirstOrDefault(entry => entry.Equals("skill.md", StringComparison.OrdinalIgnoreCase));
             if (near is not null)
             {
-                _errors.Add($"found {Repr(near)} — must be named exactly 'SKILL.md' (case-sensitive)");
+                _errors.Add($"found {Repr(near)} — must be named exactly '{SkillFileName}' (case-sensitive)");
             }
             else
             {
-                _errors.Add("SKILL.md is missing");
+                _errors.Add($"{SkillFileName} is missing");
             }
 
             Report();
@@ -66,15 +71,15 @@ internal class SkillValidator
 
         if (entries.Any(entry => entry.Equals("readme.md", StringComparison.OrdinalIgnoreCase)))
         {
-            _errors.Add("README.md must not be inside the skill folder (put docs in SKILL.md or references/)");
+            _errors.Add($"README.md must not be inside the skill folder (put docs in {SkillFileName} or references/)");
         }
 
-        var text = ReadNormalized(Path.Combine(skillDirectory, "SKILL.md"));
+        var text = ReadNormalized(Path.Combine(skillDirectory, SkillFileName));
 
         var (fields, body) = ParseFrontmatter(text);
         if (fields is null)
         {
-            _errors.Add("frontmatter missing or malformed: SKILL.md must start with '---' delimited YAML");
+            _errors.Add($"frontmatter missing or malformed: {SkillFileName} must start with '{FrontmatterDelimiter}' delimited YAML");
             Report();
 
             return 1;
@@ -93,7 +98,7 @@ internal class SkillValidator
         var wordCount = body.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
         if (wordCount > MaxBodyWords)
         {
-            _warnings.Add($"SKILL.md body is {wordCount} words (recommended max {MaxBodyWords}) — move detail to references/");
+            _warnings.Add($"{SkillFileName} body is {wordCount} words (recommended max {MaxBodyWords}) — move detail to references/");
         }
 
         ValidateReferencedPaths(skillDirectory, body);
@@ -175,14 +180,14 @@ internal class SkillValidator
             var combinedPath = Path.Combine(skillDirectory, relativePath);
             if (!File.Exists(combinedPath) && !Directory.Exists(combinedPath))
             {
-                _warnings.Add($"SKILL.md references {Repr(relativePath)} but it does not exist in the skill folder");
+                _warnings.Add($"{SkillFileName} references {Repr(relativePath)} but it does not exist in the skill folder");
             }
         }
     }
 
     private (Dictionary<string, string>? Fields, string Body) ParseFrontmatter(string text)
     {
-        if (!text.StartsWith("---", StringComparison.Ordinal))
+        if (!text.StartsWith(FrontmatterDelimiter, StringComparison.Ordinal))
         {
             return (null, text);
         }
@@ -247,19 +252,19 @@ internal class SkillValidator
 
     private static string ExtractFrontmatterBlock(string text)
     {
-        var firstDelimiter = text.IndexOf("---", StringComparison.Ordinal);
+        var firstDelimiter = text.IndexOf(FrontmatterDelimiter, StringComparison.Ordinal);
         if (firstDelimiter < 0)
         {
             return string.Empty;
         }
 
-        var secondDelimiter = text.IndexOf("---", firstDelimiter + "---".Length, StringComparison.Ordinal);
+        var secondDelimiter = text.IndexOf(FrontmatterDelimiter, firstDelimiter + FrontmatterDelimiter.Length, StringComparison.Ordinal);
         if (secondDelimiter < 0)
         {
             return string.Empty;
         }
 
-        return text[(firstDelimiter + "---".Length)..secondDelimiter];
+        return text[(firstDelimiter + FrontmatterDelimiter.Length)..secondDelimiter];
     }
 
     private static string ReadNormalized(string path)

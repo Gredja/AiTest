@@ -3,6 +3,7 @@
 **Project:** Gredja (.NET 11.0)
 **API Under Test:** JsonPlaceholder API (https://jsonplaceholder.typicode.com)
 **Date:** 2026-10-02
+**Last verified:** 2026-12-15 (section probes carried through §23)
 **Scope:** GET + POST/PUT/PATCH/DELETE /posts
 **Test Plan:** [JsonPlaceholderTestPlan.md](JsonPlaceholderTestPlan.md)
 

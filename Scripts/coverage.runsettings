@@ -4,7 +4,7 @@
   Not auto-applied (unlike repo-root .runsettings) so HealthCheck / PR gate
   never collect coverage.
   IncludeTestAssembly: instrument Ui/Api/E2E test assemblies themselves so
-  page-objects (Ui/moodledemo, Ui/github) appear in line coverage, not only Core.
+  page-objects (Ui/Moodledemo, Ui/github) appear in line coverage, not only Core.
 -->
 <RunSettings>
   <DataCollectionRunSettings>

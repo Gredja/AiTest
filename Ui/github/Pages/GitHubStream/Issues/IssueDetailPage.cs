@@ -7,8 +7,23 @@ namespace Ui.Github.Pages.GitHubStream.Issues;
 
 internal sealed class IssueDetailPage(IPage page)
 {
-    internal async Task OpenAsync(int issueNumber) =>
-        await page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.IssuePath(issueNumber)}");
+    internal async Task OpenAsync(int issueNumber)
+    {
+        await page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.IssuePath(issueNumber)}");
+        await DismissTimelineIntroAsync();
+    }
+
+    // The onboarding popup overlays the right sidebar where Edit Labels lives — the button
+    // matches the locator but never becomes "stable" until the popup is gone (observed 2026-12-20)
+    private async Task DismissTimelineIntroAsync()
+    {
+        var dismiss = page.GetByRole(AriaRole.Button, new() { Name = "Got it" });
+        if (await dismiss.CountAsync() > 0)
+        {
+            await dismiss.ClickAsync();
+            await dismiss.WaitForAsync(new() { State = WaitForSelectorState.Detached });
+        }
+    }
 
     internal int? TryGetIssueNumberFromUrl() => PageUrlHelper.TryGetResourceNumber(page.Url);
 
@@ -18,8 +33,10 @@ internal sealed class IssueDetailPage(IPage page)
     internal async Task<bool> HasClosedStatusAsync() =>
         await _closedStatusText.CountAsync() > 0;
 
-    internal async Task<bool> HasOpenStatusAsync() =>
-        await _openStatusText.CountAsync() > 0;
+    // The open-state badge text is repo-configured (ui-sandbox reads Backlog, AiTest reads
+    // Open), so the Close issue button swap is the only vocabulary-independent signal
+    internal async Task<bool> HasCloseIssueButtonAsync() =>
+        await _closeIssueButton.CountAsync() > 0;
 
     // State flips after a network round-trip; wait for the outcome button first (unambiguous),
     // then for the status badge the test asserts on — it re-renders after the swap lands
@@ -33,8 +50,10 @@ internal sealed class IssueDetailPage(IPage page)
     internal async Task ReopenAsync()
     {
         await _reopenIssueButton.ClickAsync();
+
+        // button swap only: the open badge text is repo-configured (Backlog vs Open), so it
+        // can never be the wait target — Rules/ui-testing.md → Waits (ambiguity rule)
         await _closeIssueButton.WaitForAsync();
-        await _openStatusText.WaitForAsync();
     }
 
     // the edit-title click can be swallowed while the page hydrates (observed 2026-10-19 and
@@ -67,13 +86,18 @@ internal sealed class IssueDetailPage(IPage page)
 
     // the gear click can be swallowed before its React handler is wired (observed 2026-11-12:
     // the picker never opened) — re-apply until the options render; state check first, so an
-    // already-open picker is never toggled shut
+    // already-open picker is never toggled shut. The onboarding popover renders late and
+    // intercepts pointer events, so every attempt dismisses it first (observed 2026-12-20)
     internal async Task OpenLabelsPickerAsync()
     {
         // exact case-sensitive name: the sidebar also has an "Edit labels" link
         var result = await RetryHelper.UntilAsync(
             async () => await _labelOptions.CountAsync() > 0,
-            () => _editLabelsButton.ClickAsync());
+            async () =>
+            {
+                await DismissTimelineIntroAsync();
+                await _editLabelsButton.ClickAsync();
+            });
 
         if (!result.IsSuccess)
         {
@@ -92,6 +116,7 @@ internal sealed class IssueDetailPage(IPage page)
 
     internal async Task CloseLabelsPickerAsync()
     {
+        await DismissTimelineIntroAsync();
         await _editLabelsButton.ClickAsync();
         await _labelOptions.First.WaitForAsync(new() { State = WaitForSelectorState.Detached });
     }
@@ -107,8 +132,7 @@ internal sealed class IssueDetailPage(IPage page)
             () => _labelOptions.Filter(new() { HasTextString = label }).First.ClickAsync());
 
     private readonly ILocator _issueHeadings = page.GetByRole(AriaRole.Heading);
-    private readonly ILocator _closedStatusText = page.GetByText(GitHubStateLabels.Closed, new() { Exact = true }).First;
-    private readonly ILocator _openStatusText = page.GetByText(GitHubStateLabels.Open, new() { Exact = true }).First;
+    private readonly ILocator _closedStatusText = page.GetByText(GitHubStateLabels.Done, new() { Exact = true }).First;
     private readonly ILocator _closeIssueButton = page.GetByRole(AriaRole.Button, new() { Name = "Close issue" });
     private readonly ILocator _reopenIssueButton = page.GetByRole(AriaRole.Button, new() { Name = "Reopen issue" });
     private readonly ILocator _editIssueTitleButton = page.GetByRole(AriaRole.Button, new() { Name = "Edit issue title" });

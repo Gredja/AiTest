@@ -16,7 +16,7 @@ internal sealed class PullDetailPage(IPage page)
 
     internal async Task OpenAsync(int pullNumber)
     {
-        await page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.PullPath(pullNumber)}");
+        await page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.PullPath(pullNumber)}");
         await DismissOverviewPromoAsync();
     }
 
@@ -29,8 +29,6 @@ internal sealed class PullDetailPage(IPage page)
             await _overviewPromoDismissButton.ClickAsync();
         }
     }
-
-    internal int? TryGetPullNumberFromUrl() => PageUrlHelper.TryGetResourceNumber(page.Url);
 
     internal async Task<bool> HasTitleAsync(string title) =>
         await _pullHeadings.Filter(new() { HasTextString = title }).CountAsync() > 0;
@@ -49,7 +47,7 @@ internal sealed class PullDetailPage(IPage page)
         await page.GetByText(text).CountAsync() > 0;
 
     internal async Task OpenFilesChangedAsync(int pullNumber) =>
-        await page.GotoAsync($"{TestConfig.UiBaseUrl}{GitHubUiEndpoints.PullFilesPath(pullNumber)}");
+        await page.GotoAsync($"{GitHubUiEndpoints.BaseUrl}{GitHubUiEndpoints.PullFilesPath(pullNumber)}");
 
     // the diff view hydrates after navigation — poll presence instead of an instant count
     internal async Task<WaitResult<bool>> WaitForFileAsync(string fileName) =>
@@ -67,22 +65,34 @@ internal sealed class PullDetailPage(IPage page)
     // close never reached the server) — re-apply until the outcome button appears
     internal async Task CloseAsync()
     {
-        await RetryHelper.UntilAsync(
+        var closed = await RetryHelper.UntilAsync(
             async () => await _reopenPullButton.CountAsync() > 0,
             () => ClickOrReloadAsync(_closePullButton),
             _actionTimeout,
             _actionRetryInterval);
+
+        if (!closed.IsSuccess)
+        {
+            throw new InvalidOperationException(
+                $"reopen button never appeared after close (attempts={closed.Attempts}, elapsed={closed.Elapsed})");
+        }
 
         await _closedStatusText.WaitForAsync();
     }
 
     internal async Task ReopenAsync()
     {
-        await RetryHelper.UntilAsync(
+        var reopened = await RetryHelper.UntilAsync(
             async () => await _closePullButton.CountAsync() > 0,
             () => ClickOrReloadAsync(_reopenPullButton),
             _actionTimeout,
             _actionRetryInterval);
+
+        if (!reopened.IsSuccess)
+        {
+            throw new InvalidOperationException(
+                $"close button never appeared after reopen (attempts={reopened.Attempts}, elapsed={reopened.Elapsed})");
+        }
 
         // the status badge re-renders after the button swap lands — wait for it too,
         // the test asserts on the badge, not the button

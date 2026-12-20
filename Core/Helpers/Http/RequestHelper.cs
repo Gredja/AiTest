@@ -1,7 +1,6 @@
 using System.Globalization;
 using Core.Config;
 using Core.Logging;
-using Core.Models.Generic;
 using RestSharp;
 
 namespace Core.Helpers;
@@ -18,7 +17,7 @@ public class RequestHelper
 
     private static readonly RestClient _jsonPlaceholderClient = CreateClient(JsonPlaceholderEndpoints.BaseUrl);
     private static readonly RestClient _gitHubClient = CreateClient(GitHubEndpoints.BaseUrl);
-    private static readonly Lazy<string?> _githubToken = new(() => GitHubEndpoints.Token);
+    private static readonly Lazy<string?> _gitHubToken = new(() => GitHubEndpoints.Token);
 
     protected RestClient Client { get; private set; } = _jsonPlaceholderClient;
 
@@ -128,7 +127,7 @@ public class RequestHelper
         request.AddHeader(AuthorizationHeader, $"{AuthorizationScheme} {token}");
     }
 
-    protected virtual string? GitHubAuthToken => _githubToken.Value;
+    protected virtual string? GitHubAuthToken => _gitHubToken.Value;
 
     protected static void AddParams(RestRequest request, List<RequestDictionaryModel> additionalParams)
     {

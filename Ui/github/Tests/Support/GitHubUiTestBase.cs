@@ -4,21 +4,18 @@ using Core.Generators.GitHub;
 using Core.Helpers;
 using Core.Helpers.GitHub;
 using Core.Models.GitHub;
-using Core.Models.Generic;
 using FluentAssertions;
 using Microsoft.Playwright;
 using NUnit.Framework.Interfaces;
 using System.Net;
 using System.Text.Json;
 using Ui.Helpers;
+using Cookie = Microsoft.Playwright.Cookie;
 
 namespace Ui.Github.Tests.Support;
 
 public abstract class GitHubUiTestBase
 {
-    private const int ViewportWidth = 1440;
-    private const int ViewportHeight = 900;
-
     private const string ScratchBranchPrefix = "ui-scratch-";
     private const string ScratchBaseBranchPrefix = "ui-scratch-base-";
     private const string UiArtifactsFolderName = "ui-artifacts";
@@ -61,6 +58,10 @@ public abstract class GitHubUiTestBase
         });
     }
 
+    // Cookies that actually authenticate the session — the long-lived tracking cookies
+    // (datadome, _octo, logged_in) stay valid long after these expire
+    private static readonly string[] AuthCookieNames = ["user_session", "__Host-user_session_same_site"];
+
     private static void EnsureStorageStateFreshness(string storageStatePath)
     {
         using var document = JsonDocument.Parse(System.IO.File.ReadAllText(storageStatePath));
@@ -71,6 +72,26 @@ public abstract class GitHubUiTestBase
         }
 
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+        // One expired session cookie defeats the whole state even when every other cookie is
+        // still valid — fail here with the refresh hint instead of letting each test die
+        // later on the wrong screen (Rules/ui-testing.md → Auth)
+        var expiredAuthCookies = cookies.EnumerateArray()
+            .Where(cookie => cookie.TryGetProperty(NameProperty, out var name)
+                && name.ValueKind is JsonValueKind.String
+                && AuthCookieNames.Contains(name.GetString() ?? string.Empty)
+                && cookie.TryGetProperty(ExpiresProperty, out var expires)
+                && expires.ValueKind is JsonValueKind.Number
+                && expires.GetDouble() > 0
+                && expires.GetDouble() < now)
+            .Select(cookie => cookie.GetProperty(NameProperty).GetString() ?? string.Empty)
+            .ToList();
+
+        if (expiredAuthCookies.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"storageState auth cookie expired ({string.Join(", ", expiredAuthCookies)}) in {storageStatePath} — refresh is human-assisted while LoginSignInTests is [Ignore]d (Rules/ui-testing.md → Auth)");
+        }
         var expirations = cookies.EnumerateArray()
             .Where(cookie => cookie.TryGetProperty(ExpiresProperty, out var expires)
                 && expires.ValueKind is JsonValueKind.Number
@@ -108,7 +129,7 @@ public abstract class GitHubUiTestBase
         _context = await _browser!.NewContextAsync(new BrowserNewContextOptions
         {
             StorageStatePath = storageState,
-            ViewportSize = new ViewportSize { Width = ViewportWidth, Height = ViewportHeight }
+            ViewportSize = new ViewportSize { Width = UiViewport.Width, Height = UiViewport.Height }
         });
 
         await InjectDeviceTrustCookiesAsync();
@@ -179,7 +200,7 @@ public abstract class GitHubUiTestBase
 
     protected async Task SaveStorageStateAsync()
     {
-        var stateFile = new System.IO.FileInfo(ResolveStorageStatePath());
+        var stateFile = new FileInfo(ResolveStorageStatePath());
         stateFile.Directory?.Create();
         await Context.StorageStateAsync(new BrowserContextStorageStateOptions
         {
@@ -492,8 +513,8 @@ public abstract class GitHubUiTestBase
             return;
         }
 
-        using var document = System.Text.Json.JsonDocument.Parse(await System.IO.File.ReadAllTextAsync(trustPath));
-        var cookies = new List<Microsoft.Playwright.Cookie>();
+        using var document = JsonDocument.Parse(await System.IO.File.ReadAllTextAsync(trustPath));
+        var cookies = new List<Cookie>();
         foreach (var element in document.RootElement.GetProperty(CookiesProperty).EnumerateArray())
         {
             cookies.Add(ReadPlaywrightCookie(element));
@@ -502,7 +523,7 @@ public abstract class GitHubUiTestBase
         await Context.AddCookiesAsync([.. cookies]);
     }
 
-    private static Microsoft.Playwright.Cookie ReadPlaywrightCookie(System.Text.Json.JsonElement element)
+    private static Cookie ReadPlaywrightCookie(JsonElement element)
     {
         float? expires = element.TryGetProperty(ExpiresProperty, out var expiresElement) && expiresElement.GetSingle() > 0
             ? expiresElement.GetSingle()
@@ -512,7 +533,7 @@ public abstract class GitHubUiTestBase
             ? parsedSameSite
             : null;
 
-        return new Microsoft.Playwright.Cookie
+        return new Cookie
         {
             Name = element.GetProperty(NameProperty).GetString() ?? string.Empty,
             Value = element.GetProperty(ValueProperty).GetString() ?? string.Empty,
@@ -527,11 +548,11 @@ public abstract class GitHubUiTestBase
 
     private static string ResolveDeviceTrustPath()
     {
-        const string relativeTrustPath = ".auth/github-device-trust.json";
+        const string RelativeTrustPath = ".auth/github-device-trust.json";
 
-        return Path.IsPathRooted(relativeTrustPath)
-            ? relativeTrustPath
-            : Path.Combine(ResolveRepositoryRoot(), relativeTrustPath);
+        return Path.IsPathRooted(RelativeTrustPath)
+            ? RelativeTrustPath
+            : Path.Combine(ResolveRepositoryRoot(), RelativeTrustPath);
     }
 
     private static string ResolveArtifactsDirectory()

@@ -187,19 +187,22 @@ public static class AssertHelper
         }
     }
 
+    private const string RequiredFieldReason = "is marked [RequiredField]";
+    private const string PositiveIdReason = "is marked [PositiveId]";
+
     private static void ValidateRequiredField(string name, object? value)
     {
-        value.Should().NotBeNull($"{name} is marked [RequiredField]");
+        value.Should().NotBeNull($"{name} {RequiredFieldReason}");
         if (value is string text)
         {
-            text.Should().NotBeNullOrWhiteSpace($"{name} is marked [RequiredField]");
+            text.Should().NotBeNullOrWhiteSpace($"{name} {RequiredFieldReason}");
         }
     }
 
     private static void ValidatePositiveId(string name, object? value)
     {
-        value.Should().NotBeNull($"{name} is marked [PositiveId]");
-        Convert.ToDouble(value).Should().BeGreaterThan(0, $"{name} is marked [PositiveId]");
+        value.Should().NotBeNull($"{name} {PositiveIdReason}");
+        Convert.ToDouble(value).Should().BeGreaterThan(0, $"{name} {PositiveIdReason}");
     }
 
     private static void ValidateValueRange(string name, object? value, ValueRangeAttribute range)

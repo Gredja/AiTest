@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -6,8 +7,7 @@ using System.Text.Json.Serialization;
 
 namespace Gredja.Tools;
 
-// Line-delimited JSON-RPC MCP server over stdio (post_message, list_channels,
-// get_channel_history). Mirrors the retired mcp-slack/server.mjs one-to-one for the
+// Mirrors the retired mcp-slack/server.mjs one-to-one for the
 // original two tools: same handshake, error codes, tool schemas, stderr-only
 // diagnostics — stdout carries the protocol exclusively.
 internal static class ServeSlack
@@ -117,7 +117,11 @@ internal static class ServeSlack
                 {
                     await HandleAsync(message.RootElement, defaultChannel);
                 }
-                catch (Exception exception)
+                catch (Exception exception) when (exception is HttpRequestException
+                                                  or InvalidOperationException
+                                                  or IOException
+                                                  or TaskCanceledException
+                                                  or JsonException)
                 {
                     JsonElement? id = message.RootElement.TryGetProperty(Rpc.Id, out var idElement)
                                       && idElement.ValueKind is not JsonValueKind.Undefined
@@ -206,7 +210,11 @@ internal static class ServeSlack
                 var result = await CallToolAsync(toolName, argumentsElement, defaultChannel);
                 await ReplyAsync(id, result);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (exception is HttpRequestException
+                                              or InvalidOperationException
+                                              or IOException
+                                              or TaskCanceledException
+                                              or JsonException)
             {
                 await ReplyAsync(id, ToolResult(exception.Message, isError: true));
             }
@@ -272,12 +280,12 @@ internal static class ServeSlack
             var response = await SlackGetAsync(
                 $"/conversations.list?types=public_channel&exclude_archived=true&limit={limit}");
             var lines = new List<string>();
-            if (response.TryGetProperty("channels", out var channels)
+            if (response.TryGetProperty(SlackApi.Channels, out var channels)
                 && channels.ValueKind is JsonValueKind.Array)
             {
                 foreach (var channel in channels.EnumerateArray())
                 {
-                    lines.Add($"{channel.GetProperty("id").GetString()}\t{channel.GetProperty("name").GetString()}");
+                    lines.Add($"{channel.GetProperty(SlackApi.Id).GetString()}\t{channel.GetProperty(SlackApi.Name).GetString()}");
                 }
             }
 
@@ -303,13 +311,13 @@ internal static class ServeSlack
             var response = await SlackGetAsync(
                 $"/conversations.history?channel={Uri.EscapeDataString(channel)}&limit={limit}");
             var lines = new List<string>();
-            if (response.TryGetProperty("messages", out var messages)
+            if (response.TryGetProperty(SlackApi.Messages, out var messages)
                 && messages.ValueKind is JsonValueKind.Array)
             {
                 foreach (var message in messages.EnumerateArray())
                 {
                     var ts = message.TryGetProperty(MessageTs, out var tsElement) ? tsElement.GetString() : string.Empty;
-                    var user = message.TryGetProperty("user", out var userElement) ? userElement.GetString() : "unknown";
+                    var user = message.TryGetProperty(SlackApi.User, out var userElement) ? userElement.GetString() : "unknown";
                     var text = message.TryGetProperty(ToolParams.Text, out var textElement) ? textElement.GetString() : string.Empty;
                     lines.Add($"{ts}\t{user}\t{text}");
                 }
@@ -325,7 +333,7 @@ internal static class ServeSlack
     {
         var result = new JsonObject
         {
-            ["content"] = new JsonArray(new JsonObject { [Schema.Type] = "text", [ToolParams.Text] = text })
+            ["content"] = new JsonArray(new JsonObject { [Schema.Type] = SlackApi.ContentBlockTypeText, [ToolParams.Text] = text })
         };
         if (isError)
         {
@@ -354,16 +362,16 @@ internal static class ServeSlack
 
     private static HttpClient CreateSlackClient()
     {
-        var token = Environment.GetEnvironmentVariable("SLACK_BOT_TOKEN");
+        var token = Environment.GetEnvironmentVariable(SlackApi.TokenVariable);
         if (string.IsNullOrEmpty(token))
         {
             throw new InvalidOperationException(
-                "SLACK_BOT_TOKEN environment variable is not set — run Scripts/sync-secrets.ps1 in the launching shell (Infisical pull, in-memory)");
+                $"{SlackApi.TokenVariable} environment variable is not set — run Scripts/sync-secrets.ps1 in the launching shell (Infisical pull, in-memory)");
         }
 
         var client = new HttpClient();
         client.DefaultRequestHeaders.Authorization =
-            new System.Net.Http.Headers.AuthenticationHeaderValue(SlackApi.AuthorizationScheme, token);
+            new AuthenticationHeaderValue(SlackApi.AuthorizationScheme, token);
 
         return client;
     }
@@ -375,19 +383,20 @@ internal static class ServeSlack
         var root = payload.RootElement.Clone();
 
         var isOk = response.IsSuccessStatusCode
-                   && (!root.TryGetProperty("ok", out var ok) || ok.ValueKind is not JsonValueKind.False);
+                   && (!root.TryGetProperty(SlackApi.Ok, out var ok) || ok.ValueKind is not JsonValueKind.False);
         if (isOk)
         {
             return root;
         }
 
-        var slackError = root.TryGetProperty("error", out var errorElement) && errorElement.ValueKind is JsonValueKind.String
-            ? errorElement.GetString() ?? $"HTTP {(int)response.StatusCode}"
-            : $"HTTP {(int)response.StatusCode}";
+        var httpFallback = $"HTTP {(int)response.StatusCode}";
+        var slackError = root.TryGetProperty(SlackApi.Error, out var errorElement) && errorElement.ValueKind is JsonValueKind.String
+            ? errorElement.GetString() ?? httpFallback
+            : httpFallback;
         var details = string.Empty;
-        if (root.TryGetProperty("needed", out var needed))
+        if (root.TryGetProperty(SlackApi.Needed, out var needed))
         {
-            var provided = root.TryGetProperty("provided", out var providedElement)
+            var provided = root.TryGetProperty(SlackApi.Provided, out var providedElement)
                 ? providedElement.GetString() ?? MissingValueFallback
                 : MissingValueFallback;
             details = $" (needed: {needed.GetString()}; provided: {provided})";
@@ -401,7 +410,7 @@ internal static class ServeSlack
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            var configPath = Path.Combine(directory.FullName, "Scripts", "mcp-slack", "config.json");
+            var configPath = Path.Combine(directory.FullName, SlackApi.ConfigRelativePath);
             if (File.Exists(configPath))
             {
                 using var document = JsonDocument.Parse(File.ReadAllText(configPath));
@@ -506,33 +515,27 @@ internal static class ServeSlack
         return [postMessage, listChannels, getChannelHistory];
     }
 
-    private static async Task ReplyAsync(JsonElement id, JsonObject result)
-    {
+    private static async Task ReplyAsync(JsonElement id, JsonObject result) =>
         await SendAsync(new JsonObject
         {
             [Rpc.Jsonrpc] = Rpc.Version,
             [Rpc.Id] = ToNode(id),
             ["result"] = result
         });
-    }
 
-    private static async Task ReplyAsyncError(JsonElement id, int code, string message)
-    {
+    private static async Task ReplyAsyncError(JsonElement id, int code, string message) =>
         await SendAsync(new JsonObject
         {
             [Rpc.Jsonrpc] = Rpc.Version,
             [Rpc.Id] = ToNode(id),
             [Rpc.Error] = new JsonObject { [Rpc.Code] = code, [Rpc.Message] = message }
         });
-    }
 
     private static JsonNode ToNode(JsonElement element) =>
         JsonSerializer.SerializeToNode(element)!;
 
-    private static async Task SendAsync(JsonObject payload)
-    {
+    private static async Task SendAsync(JsonObject payload) =>
         await Console.Out.WriteLineAsync(payload.ToJsonString(_jsonOptions));
-    }
 
     private static string? ReadString(JsonElement arguments, string property) =>
         arguments.ValueKind is JsonValueKind.Object

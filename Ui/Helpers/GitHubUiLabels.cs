@@ -11,4 +11,5 @@ internal static class GitHubUiLabels
     internal const string ConvertToDraft = "Convert to draft";
     internal const string Delete = "Delete";
     internal const string Comment = "Comment";
+    internal const string MarkdownValue = "Markdown value";
 }

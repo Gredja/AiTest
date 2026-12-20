@@ -1,17 +1,11 @@
 using System.Diagnostics;
 using System.Text;
-using System.Text.RegularExpressions;
 
 namespace Core.Logging;
 
 internal sealed class ActionLogHandler : DelegatingHandler
 {
     private const int MaxLoggedBodyBytes = 4096;
-
-    // Query-string credential names that must never reach the log file as-is
-    private static readonly Regex _sensitiveQueryPattern = new(
-        @"([?&](?:access_token|private_token|token|client_secret|password|secret)=)[^&#]*",
-        RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     public ActionLogHandler(HttpMessageHandler innerHandler) : base(innerHandler)
     {
@@ -26,15 +20,15 @@ internal sealed class ActionLogHandler : DelegatingHandler
         stopwatch.Stop();
 
         // Invariant: never log headers — the Authorization Bearer (PAT) lives there;
-        // query-string credentials are masked by RedactCredentials instead
+        // query-string credentials and token shapes are masked by CredentialRedactor
         ActionLogger.Logger.Information(
             "{Method} {Url} -> {StatusCode} in {DurationMs} ms | {RequestBody} | {ResponseBody}",
             request.Method.Method,
-            RedactCredentials(request.RequestUri?.ToString() ?? string.Empty),
+            CredentialRedactor.Redact(request.RequestUri?.ToString() ?? string.Empty),
             (int)response.StatusCode,
             (int)stopwatch.Elapsed.TotalMilliseconds,
-            Escape(requestBody),
-            Escape(responseBody));
+            Escape(CredentialRedactor.Redact(requestBody)),
+            Escape(CredentialRedactor.Redact(responseBody)));
 
         return response;
     }
@@ -95,11 +89,7 @@ internal sealed class ActionLogHandler : DelegatingHandler
     private const string RawCarriageReturn = "\r";
     private const string RawLineFeed = "\n";
     private const string EscapedNewline = "\\n";
-    private const string RedactionReplacement = "$1***";
 
     private static string Escape(string value) =>
         value.Replace(RawCrlf, EscapedNewline).Replace(RawCarriageReturn, EscapedNewline).Replace(RawLineFeed, EscapedNewline);
-
-    private static string RedactCredentials(string url) =>
-        _sensitiveQueryPattern.Replace(url, RedactionReplacement);
 }

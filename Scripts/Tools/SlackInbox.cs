@@ -1,16 +1,15 @@
 using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
 namespace Gredja.Tools;
 
-// Long-running poller: reads new human messages from a Slack channel and injects
-// them into a live MiMoCode session through a fixed-port `mimo serve` listener
-// (POST /session/{id}/message). Polling happens on the Slack side (plain HTTP,
-// zero model tokens); a delivered message becomes a regular session turn.
+// Polls the Slack side over plain HTTP on purpose: an idle inbox must cost zero model
+// tokens; a delivered message then lands as a regular turn on the serve listener.
 internal static class SlackInbox
 {
-    private const string TokenVariable = "SLACK_BOT_TOKEN";
     private const string MessagePrefix = "[Slack]";
     private const string LoopbackHost = "127.0.0.1";
     private const int HistoryLimit = 10;
@@ -29,10 +28,10 @@ internal static class SlackInbox
             return 2;
         }
 
-        var token = Environment.GetEnvironmentVariable(TokenVariable);
+        var token = Environment.GetEnvironmentVariable(SlackApi.TokenVariable);
         if (string.IsNullOrEmpty(token))
         {
-            Console.Error.WriteLine($"{TokenVariable} is not set — run Scripts/sync-secrets.ps1 in this shell first");
+            Console.Error.WriteLine($"{SlackApi.TokenVariable} is not set — run Scripts/sync-secrets.ps1 in this shell first");
 
             return 1;
         }
@@ -59,7 +58,9 @@ internal static class SlackInbox
             {
                 lastTimestamp = await DeliverNewMessagesAsync(config, sessionId, token, lastTimestamp);
             }
-            catch (Exception exception)
+            catch (Exception exception) when (exception is HttpRequestException
+                                              or TaskCanceledException
+                                              or JsonException)
             {
                 Console.Error.WriteLine($"slack-inbox: {exception.Message}");
             }
@@ -101,7 +102,7 @@ internal static class SlackInbox
             var text = $"✅ доставлено в сессию: {count} — агент ответит, как обработает очередь";
             await PostChannelMessageAsync(token, config.Channel, text);
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {
             Console.Error.WriteLine($"slack-inbox: [{DateTimeOffset.Now:HH:mm:ss}] ack failed: {exception.Message}");
         }
@@ -230,7 +231,7 @@ internal static class SlackInbox
     {
         var payload = JsonSerializer.Serialize(new
         {
-            parts = new[] { new { type = "text", text = $"{MessagePrefix} {text}" } }
+            parts = new[] { new { type = SlackApi.ContentBlockTypeText, text = $"{MessagePrefix} {text}" } }
         });
 
         using var client = new HttpClient();
@@ -244,14 +245,14 @@ internal static class SlackInbox
     {
         var client = new HttpClient();
         client.DefaultRequestHeaders.Authorization =
-            new System.Net.Http.Headers.AuthenticationHeaderValue(SlackApi.AuthorizationScheme, token);
+            new AuthenticationHeaderValue(SlackApi.AuthorizationScheme, token);
 
         return client;
     }
 
-    private static string ReadSlackError(JsonElement payload, System.Net.HttpStatusCode statusCode)
+    private static string ReadSlackError(JsonElement payload, HttpStatusCode statusCode)
     {
-        var slackError = payload.TryGetProperty("error", out var errorElement)
+        var slackError = payload.TryGetProperty(SlackApi.Error, out var errorElement)
             && errorElement.ValueKind is JsonValueKind.String
             ? errorElement.GetString()
             : null;
@@ -279,7 +280,7 @@ internal static class SlackInbox
             var directory = new DirectoryInfo(root);
             while (directory is not null)
             {
-                var configPath = Path.Combine(directory.FullName, "Scripts", "mcp-slack", "config.json");
+                var configPath = Path.Combine(directory.FullName, SlackApi.ConfigRelativePath);
                 if (File.Exists(configPath))
                 {
                     using var document = JsonDocument.Parse(File.ReadAllText(configPath));

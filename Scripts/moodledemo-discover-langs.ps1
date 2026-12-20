@@ -1,4 +1,4 @@
-# One-off discovery for Ui/moodledemo/Fixtures/expected-langs.json:
+# One-off discovery for Ui/Moodledemo/Fixtures/expected-langs.json:
 # enumerates every ?lang= code exposed by the site switcher and records the actual
 # <html lang/dir> + <title> of the home and login pages for each code.
 # The external demo occasionally serves degraded responses (connection drops, HTTP 200

@@ -31,7 +31,6 @@ internal static class RetryHelper
                 }
                 catch (TimeoutException exception)
                 {
-                    // transient — the next poll re-reads the state; surface the last one in the log
                     TestContext.WriteLine($"RetryHelper transient TimeoutException: {exception.Message}");
                 }
 

@@ -1,4 +1,4 @@
-namespace Core.Models.Generic;
+namespace Core.Helpers;
 
 public enum ParamType
 {

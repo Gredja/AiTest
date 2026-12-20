@@ -1,4 +1,4 @@
-﻿using Core.Attributes;
+using Core.Attributes;
 using Core.Models.Generic;
 using System.Text.Json.Serialization;
 
@@ -29,4 +29,10 @@ public class PullRequestModelResponse : IdModel<long>
 
     [JsonPropertyName(JsonFields.MergedAt)]
     public DateTime? MergedAt { get; set; }
+
+    [JsonPropertyName(JsonFields.Merged)]
+    public bool IsMerged { get; set; }
+
+    [JsonPropertyName(JsonFields.HtmlUrl)]
+    public string HtmlUrl { get; set; }
 }

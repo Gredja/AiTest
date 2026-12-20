@@ -12,7 +12,6 @@ namespace Api.GitHub.GitCommits;
 [Category("GitHub")]
 public class CreateGitTreeTests : GitHubTestBase
 {
-    // Ceiling: 5 active negatives — distinct useful failure modes are exhausted.
     // base_tree is wire-optional (POST without it → 201, probed 2026-10-22), so no
     // MissingBaseTree negative exists even though the request model marks it required
     private const string ProbeEntryPath = "phase1-probe.txt";

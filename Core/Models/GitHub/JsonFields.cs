@@ -7,9 +7,11 @@ public static class JsonFields
     public const string BaseTree = "base_tree";
     public const string BlobUrl = "blob_url";
     public const string Body = "body";
+    public const string Comments = "comments";
     public const string Content = "content";
     public const string ContentsUrl = "contents_url";
     public const string CreatedAt = "created_at";
+    public const string Date = "date";
     public const string DefaultBranch = "default_branch";
     public const string Draft = "draft";
     public const string Encoding = "encoding";
@@ -36,7 +38,6 @@ public static class JsonFields
     public const string PullRequest = "pull_request";
     public const string Q = "q";
     public const string RawUrl = "raw_url";
-    public const string Ref = "ref";
     public const string RoleName = "role_name";
     public const string Sha = "sha";
     public const string StargazersCount = "stargazers_count";
@@ -48,4 +49,5 @@ public static class JsonFields
     public const string Tree = "tree";
     public const string Type = "type";
     public const string UpdatedAt = "updated_at";
+    public const string Visibility = "visibility";
 }

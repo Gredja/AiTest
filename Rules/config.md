@@ -5,6 +5,13 @@
 - Base URL and all endpoint paths stored in `Core/Config/JsonPlaceholderEndpoints.cs`, `Core/Config/GitHubEndpoints.cs`, `Core/Config/GitHubUiEndpoints.cs` and `Core/Config/MoodledemoEndpoints.cs`
 - Never hardcode URLs or paths in tests — use constants from service-specific Endpoints classes
 
+## Headers
+
+- Generic header names (`Authorization`, `Content-Type`, `X-Lang`) are declared once in
+  `Core/Helpers/Http/RequestHelper.cs`; GitHub-specific headers (`X-RateLimit-*`, …) live in
+  `Core/Config/GitHubHeaders.cs`. A header name belongs to the class that owns its meaning —
+  never to both, and never as a bare literal at the call site
+
 ## Settings files
 
 - `testsettings.json` — local config, gitignored; `testsettings.example.json` — tracked template, must stay in sync: when a key is added/renamed in `testsettings.json`, mirror it in the example in the same change (a clean clone builds and runs from the example alone)

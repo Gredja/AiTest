@@ -25,7 +25,9 @@ internal static class TestOutcomeReader
 
     private static TestOutcome? Parse(string line)
     {
-        if (string.IsNullOrWhiteSpace(line))
+        // Plain log lines are the common case — the prefix check skips them without paying
+        // for an exception (JsonDocument has no TryParse on this TFM).
+        if (string.IsNullOrWhiteSpace(line) || line[0] != '{')
         {
             return null;
         }

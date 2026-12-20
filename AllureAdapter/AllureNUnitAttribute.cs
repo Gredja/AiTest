@@ -1,9 +1,10 @@
+using AllureAdapter.Helpers;
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
 using NUnit.Framework.Internal;
 using System.Collections.Concurrent;
 
-namespace AllureAdapter.Helpers;
+namespace AllureAdapter;
 
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public class AllureNUnitAttribute : Attribute, ITestAction

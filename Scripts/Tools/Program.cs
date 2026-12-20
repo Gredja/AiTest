@@ -7,26 +7,26 @@ internal static class Program
     private const string ServeSlackVerb = "serve-slack";
     private const string SlackInboxVerb = "slack-inbox";
 
-    private static async Task<int> Main(string[] args)
+    private static async Task<int> Main(string[] arguments)
     {
-        if (args.Length == 2 && args[0] == ValidateSkillVerb)
+        if (arguments.Length == 2 && arguments[0] == ValidateSkillVerb)
         {
-            return new SkillValidator().Run(args[1]);
+            return new SkillValidator().Run(arguments[1]);
         }
 
-        if (args.Length >= 1 && args[0] == LocatorDumpVerb)
+        if (arguments.Length >= 1 && arguments[0] == LocatorDumpVerb)
         {
-            return await LocatorDump.RunAsync(args.Skip(1).ToArray());
+            return await LocatorDump.RunAsync(arguments.Skip(1).ToArray());
         }
 
-        if (args.Length == 1 && args[0] == ServeSlackVerb)
+        if (arguments.Length == 1 && arguments[0] == ServeSlackVerb)
         {
             return await ServeSlack.RunAsync();
         }
 
-        if (args.Length >= 1 && args.Length <= 2 && args[0] == SlackInboxVerb)
+        if (arguments.Length >= 1 && arguments.Length <= 2 && arguments[0] == SlackInboxVerb)
         {
-            return await SlackInbox.RunAsync(args.Length == 2 ? args[1] : null);
+            return await SlackInbox.RunAsync(arguments.Length == 2 ? arguments[1] : null);
         }
 
         Console.WriteLine("""

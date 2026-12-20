@@ -8,7 +8,7 @@
 ## What AI does
 
 - L1 smoke over plain HTTP: status, `<html lang/dir>`, `<title>` for locale contract.
-- Locale expectations come from `Ui/moodledemo/Fixtures/expected-langs.json`.
+- Locale expectations come from `Ui/Moodledemo/Fixtures/expected-langs.json`.
 - Browser checks (Playwright) use language-agnostic locators only (`Rules/localization-testing.md`).
 
 ## Test Categories

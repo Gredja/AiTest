@@ -79,8 +79,10 @@ Gredja/
 │   │   ├── Tools.csproj             # + Microsoft.Playwright (already a solution dependency)
 │   │   ├── Program.cs              # verb dispatch (validate-skill, locator-dump, serve-slack, slack-inbox)
 │   │   ├── SkillValidator.cs       # skill folder linter — skill structure gate in /commit (frontmatter/naming/links)
-│   │   ├── LocatorDump.cs          # one-shot CDP dump of role+accessible name (THE locator-extraction tool, hard rule)
+│   │   ├── LocatorDump.cs          # locator-dump browser/CDP driver (navigation, clicks, output) — the locator-extraction tool, hard rule
+│   │   ├── LocatorDumpAxReader.cs  # accessibility-tree read/format (role, name, static text) called by the driver
 │   │   ├── LocatorDumpException.cs # failure type for locator-dump CLI errors
+│   │   ├── LocatorDumpOptions.cs   # locator-dump CLI: flags, defaults, usage text
 │   │   ├── ServeSlack.cs           # local Slack MCP server over stdio (post_message, list_channels, get_channel_history; SLACK_BOT_TOKEN from the environment)
 │   │   ├── SlackApi.cs             # shared Slack Web API wire constants (BaseUrl, AuthorizationScheme, JsonMediaType) for ServeSlack/SlackInbox
 │   │   └── SlackInbox.cs           # long-running poller: watched channel → human messages injected into a live session (mimo serve POST /session/{id}/message; sessionID arg optional — auto-resolves the newest main session via GET /session; auto-acks delivery in the channel when autoAck=true)
@@ -131,14 +133,15 @@ Core/
 │   ├── GitHub/
 │   │   ├── GitHubCleanupHelper.cs # shared cleanup core (Api/E2E delegation + Ui composition)
 │   │   ├── GitHubParamHelper.cs
-│   │   ├── GitHubTestBase.cs          # API/E2E test base — shared with E2E → Core/Helpers/<Service>/ (Rules/code.md → File Layout)
-│   │   └── UiSandboxCleanupHelper.cs # UI sandbox (gredjapl/ui-sandbox) via GITHUB_UI_PAT
+│   │   └── GitHubTestBase.cs          # API/E2E test base — shared with E2E → Core/Helpers/<Service>/ (Rules/code.md → File Layout)
 │   ├── Http/
 │   │   ├── GitHubRequestHelper.cs
 │   │   ├── JsonPlaceholderRequestHelper.cs
 │   │   └── RequestHelper.cs
 │   ├── Params/
-│   │   └── ParamHelper.cs         # shared IdParam + UrlSegment/Query primitives for param helpers
+│   │   ├── ParamHelper.cs         # shared IdParam + UrlSegment/Query primitives for param helpers
+│   │   ├── ParamType.cs           # transport kind of a param
+│   │   └── RequestDictionaryModel.cs # raw Dictionary<string, object> wire payload
 │   └── Waiting/
 │       ├── WaitDiagnosticsHelper.cs # shared wait-failure message tail (elapsed/attempts/status)
 │       ├── WaitHelper.cs          # generic async WaitUntilAsync polling
@@ -158,19 +161,16 @@ Core/
 │   ├── TestOutcomeWriter.cs       # appends one JSON line per finished test
 │   ├── TestStatusNames.cs         # shared wire status strings (passed/skipped/failed)
 │   ├── TestRunWorkspace.cs        # temp workspace %TEMP%\GredjaTestRun (raw logs)
-│   └── TestSourceCategoryReader.cs # fixture/category from test sources
 ├── Reporting/
 │   ├── TestRunReportGenerator.cs  # writes TestResults/TestRunReport-*.md (teardown)
 │   ├── ArtifactRetention.cs       # 7-day age cleanup: allure-results, TestResults, .mimocode/reviews, %TEMP%\gredja-audit
+│   ├── TestSourceCategoryReader.cs # fixture/category parsed from test sources
 │   └── TestRunRow.cs
 ├── Models/
 │   ├── Generic/
-│   │   ├── Responses/
-│   │   │   └── ErrorMessageModelResponse.cs
+│   │   ├── ErrorMessageModelResponse.cs
 │   │   ├── IdModel.cs
 │   │   ├── JsonFields.cs
-│   │   ├── ParamType.cs
-│   │   ├── RequestDictionaryModel.cs
 │   │   ├── ShaModel.cs
 │   │   └── UserOwnedModel.cs
 │   ├── JsonPlaceholder/
@@ -374,11 +374,11 @@ Api/
 ```
 AllureAdapter/
 ├── AllureAdapter.csproj
-└── Helpers/                      # flat infra layout by design (constants/attribute/models in one folder)
+├── AllureNUnitAttribute.cs       # NUnit ITestAction decoration (an attribute is not a helper)
+└── Helpers/                      # flat infra layout by design (constants/models in one folder)
     ├── AllureConstants.cs
     ├── AllureHelper.cs
     ├── AllureJsonWriterHelper.cs
-    ├── AllureNUnitAttribute.cs
     ├── AllureSkippedTestWriterHelper.cs
     ├── AllureTestResultBuilderHelper.cs
     ├── ContainerInfo.cs
@@ -430,6 +430,7 @@ Ui/
 │   ├── TabCountParserHelper.cs
 │   ├── TextPatternsHelper.cs
 │   ├── TitleScriptAssertHelper.cs
+│   ├── UiSandboxCleanupHelper.cs   # UI sandbox (gredjapl/ui-sandbox) via GITHUB_UI_PAT
 │   └── UiTimeout.cs               # shared timeout constant (constants holder — not a helper)
 ├── github/                       # all GitHub UI tests (site-scoped; future sites — sibling folders)
 │   ├── Pages/                      # pages + forms — single home of locators
@@ -445,7 +446,7 @@ Ui/
 │           ├── Login/                # LoginSignInTests.cs, AuthStateUiTests.cs, LogoutSignOutTests.cs, AnonAccessUiTests.cs
 │           ├── Pulls/                # PullsUiTests.cs, PullFlowUiTests.cs
 │           └── Repository/           # RepositoryUiTests.cs, BranchesUiTests.cs
-└── moodledemo/                   # Moodle demo multilingual site (site-scoped sibling of github/)
+└── Moodledemo/                   # Moodle demo multilingual site (site-scoped sibling of github/)
     ├── Pages/                      # HomePage.cs, LoginPage.cs (language-agnostic locators, L-LOC-1)
     ├── Fixtures/
     │   └── expected-langs.json      # code → { lang, dir, title } + loginLabels + navLabels + calendarPageCodes + titleScripts — the only source of localized strings

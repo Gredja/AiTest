@@ -1,3 +1,4 @@
+using Core.Logging;
 using static AllureAdapter.Helpers.AllureConstants;
 
 namespace AllureAdapter.Helpers;
@@ -59,11 +60,13 @@ internal static class AllureTestResultBuilderHelper
             [DurationKey] = stopMilliseconds - startMilliseconds
         };
 
+    // statusDetails ship in allure-results, which nightly uploads as a CI artifact —
+    // mask secrets and addresses at the source (playbook §5.7), same pass as the run report
     private static Dictionary<string, string> BuildStatusDetails(string message, string? trace) =>
         new Dictionary<string, string>
         {
-            ["message"] = message,
-            ["trace"] = trace ?? string.Empty
+            ["message"] = CredentialRedactor.RedactPii(CredentialRedactor.Redact(message)),
+            ["trace"] = CredentialRedactor.RedactPii(CredentialRedactor.Redact(trace ?? string.Empty))
         };
 
     private static List<Dictionary<string, string>> BuildLabels(TestResultParams resultParams)
@@ -84,11 +87,9 @@ internal static class AllureTestResultBuilderHelper
         return labels;
     }
 
-    private static void AddOptionalLabels(List<Dictionary<string, string>> labels, TestResultParams resultParams)
-    {
+    private static void AddOptionalLabels(List<Dictionary<string, string>> labels, TestResultParams resultParams) =>
         resultParams.Categories?.ForEach(category =>
             labels.Add(new() { [NameKey] = "tag", [ValueKey] = category }));
-    }
 
     private static string ExtractServiceName(string? testClassName)
     {

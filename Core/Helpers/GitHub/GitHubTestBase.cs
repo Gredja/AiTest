@@ -1,7 +1,6 @@
 using Core.Config;
 using Core.Generators;
 using Core.Generators.GitHub;
-using Core.Models.Generic;
 using Core.Models.GitHub;
 using RestSharp;
 using System.Net;
@@ -156,18 +155,20 @@ public abstract class GitHubTestBase : GitHubRequestHelper
 
         var commit = await Post<CreateGitCommitModelRequest, GitCommitModelResponse>(
             GitHubEndpoints.RepoGitCommits,
-            GitObjectGenerator.CreateCommit($"scratch {headBranch}", treeSha, [mainSha]),
+            GitObjectGenerator.CreateCommit(ScratchTitle(headBranch), treeSha, [mainSha]),
             TestRepoParam());
         commit.ShouldHaveStatusCode(HttpStatusCode.Created);
 
         return commit.Data!.Sha;
     }
 
+    private static string ScratchTitle(string branch) => $"scratch {branch}";
+
     private async Task<string> CreateScratchBlobAsync(string headBranch)
     {
         var blob = await Post<CreateGitBlobModelRequest, GitShaModelResponse>(
             GitHubEndpoints.RepoGitBlobs,
-            GitObjectGenerator.CreateBlob($"scratch {headBranch}"),
+            GitObjectGenerator.CreateBlob(ScratchTitle(headBranch)),
             TestRepoParam());
         blob.ShouldHaveStatusCode(HttpStatusCode.Created);
 

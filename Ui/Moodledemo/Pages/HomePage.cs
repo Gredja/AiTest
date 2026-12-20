@@ -22,20 +22,14 @@ internal sealed class HomePage(IPage page)
         var pathAndQuery = langCode is null
             ? MoodledemoEndpoints.HomePath
             : $"{MoodledemoEndpoints.HomePath}?{MoodledemoEndpoints.LangQueryKey}={langCode}";
-        var expectedLang = langCode is null
-            ? MoodledemoFixtures.English.Lang
-            : MoodledemoFixtures.Home.Single(row => row.Code == langCode).Lang;
 
-        return SiteNavigationHelper.GotoVerifiedAsync(
-            page,
-            $"{MoodledemoEndpoints.BaseUrl}{pathAndQuery}",
-            expectedLang);
+        return GotoWithLangAsync(pathAndQuery, langCode);
     }
 
     internal Task GotoMyDashboardAsync(string expectedLang) =>
         SiteNavigationHelper.GotoVerifiedAsync(
             page,
-            $"{MoodledemoEndpoints.BaseUrl}{MoodledemoEndpoints.MyDashboardPath}",
+            MoodledemoEndpoints.Url(MoodledemoEndpoints.MyDashboardPath),
             expectedLang);
 
     internal async Task OpenLanguageMenuAsync()
@@ -202,13 +196,19 @@ internal sealed class HomePage(IPage page)
         var pathAndQuery = langCode is null
             ? $"{MoodledemoEndpoints.CalendarPath}?{MoodledemoEndpoints.CalendarMonthQuery}"
             : $"{MoodledemoEndpoints.CalendarPath}?{MoodledemoEndpoints.CalendarMonthQuery}&{MoodledemoEndpoints.LangQueryKey}={langCode}";
+
+        return GotoWithLangAsync(pathAndQuery, langCode);
+    }
+
+    private Task GotoWithLangAsync(string pathAndQuery, string? langCode)
+    {
         var expectedLang = langCode is null
             ? MoodledemoFixtures.English.Lang
             : MoodledemoFixtures.Home.Single(row => row.Code == langCode).Lang;
 
         return SiteNavigationHelper.GotoVerifiedAsync(
             page,
-            $"{MoodledemoEndpoints.BaseUrl}{pathAndQuery}",
+            MoodledemoEndpoints.Url(pathAndQuery),
             expectedLang);
     }
 
@@ -230,6 +230,10 @@ internal sealed class HomePage(IPage page)
         return TextPatternsHelper.CollapseWhitespace(text);
     }
 
+    // Live-dump 2026-12-19 (locator-dump, anonymous home): 31 elements carry a role + accessible
+    // name and the content container is not among them — #page-content is an unlabelled layout
+    // div outside the a11y role set, so no role/name path exists and the DOM id is the only
+    // handle that reaches the overflow root (L-LOC-1 documented structural exception)
     internal async Task<(long ScrollWidth, long ClientWidth)> ReadPageOverflowAsync()
     {
         var scrollWidth = await page.EvaluateAsync<long>(
@@ -244,7 +248,7 @@ internal sealed class HomePage(IPage page)
         await page.EvaluateAsync<string>("getComputedStyle(document.body).direction");
 
     internal async Task<string> ReadNavDirectionAsync() =>
-        await page.Locator("nav").First.EvaluateAsync<string>("el => getComputedStyle(el).direction");
+        await page.Locator("nav").First.EvaluateAsync<string>("element => getComputedStyle(element).direction");
 
     internal ILocator LanguageLinks =>
         page.Locator(LanguageLinksSelector);

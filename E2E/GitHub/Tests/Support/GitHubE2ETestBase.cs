@@ -11,6 +11,9 @@ namespace E2E.GitHub.Tests.Support;
 
 public abstract class GitHubE2ETestBase : GitHubTestBase
 {
+    private const string PresentVerb = "appear in";
+    private const string AbsentVerb = "leave";
+
     protected async Task<IssueModelResponse> CreateIssueTrackedAsync(
         CreateIssueModelRequest request, List<int> createdIssueNumbers)
     {
@@ -43,7 +46,7 @@ public abstract class GitHubE2ETestBase : GitHubTestBase
                     ? response.Data!.Any(issue => issue.Number == issueNumber)
                     : response.Data!.All(issue => issue.Number != issueNumber)));
 
-        var verb = isPresent ? "appear in" : "leave";
+        var verb = isPresent ? PresentVerb : AbsentVerb;
         result.IsSuccess.Should().BeTrue(
             $"issue #{issueNumber} must {verb} ?state={state}; elapsed {result.Elapsed}, attempts {result.Attempts}, last status {result.LastValue?.StatusCode}");
     }
@@ -76,7 +79,7 @@ public abstract class GitHubE2ETestBase : GitHubTestBase
                     ? response.Data!.Any(branch => branch.Name == branchName)
                     : response.Data!.All(branch => branch.Name != branchName)));
 
-        var verb = isPresent ? "appear in" : "leave";
+        var verb = isPresent ? PresentVerb : AbsentVerb;
         result.IsSuccess.Should().BeTrue(
             $"branch {branchName} must {verb} the branches list; elapsed {result.Elapsed}, attempts {result.Attempts}, last status {result.LastValue?.StatusCode}");
     }

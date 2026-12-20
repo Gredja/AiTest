@@ -5,6 +5,7 @@ using Core.Models.GitHub;
 using System.Net;
 using FluentAssertions;
 using static Core.Helpers.GitHub.GitHubParamHelper;
+using static Core.Helpers.TestDataConstants;
 using E2E.GitHub.Tests.Support;
 
 namespace E2E.GitHub.Tests;
@@ -16,7 +17,7 @@ public class IssuesTests : GitHubE2ETestBase
 {
     private readonly List<int> _createdIssueNumbers = [];
 
-    private readonly List<string> _issueLabels = ["bug", "urgent"];
+    private readonly List<string> _issueLabels = [BugLabel, UrgentLabel];
 
     private const string SpecialCharsTitle = "E2E special <title> & \"quoted\" — Ünïcödé #42";
 

@@ -106,7 +106,7 @@ public class GetPullRequestCommitsTests : GitHubTestBase
     [Test]
     [Category("Regression")]
     [Description("9b.7 html_url starts with the web base URL")]
-    public async Task GetPullRequestCommits_HtmlUrlHasGithubPrefix()
+    public async Task GetPullRequestCommits_HtmlUrlHasGitHubPrefix()
     {
         var response = await Get<List<PullRequestCommitModelResponse>>(GitHubEndpoints.RepoPullRequestCommits,
             PullParams(_existingPullNumber));
