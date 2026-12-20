@@ -76,7 +76,10 @@ internal sealed class IssuesPage(IPage page)
     private readonly ILocator _emptyStateHeading = page.GetByRole(AriaRole.Heading, new() { Name = "No results matched your search" });
     private readonly ILocator _newIssueLink = page.GetByRole(AriaRole.Link, new() { Name = "New issue" });
     private readonly ILocator _issueLinks = page.GetByRole(AriaRole.Link);
-    private readonly ILocator _closedTabLink = page.GetByRole(AriaRole.Link, new() { Name = GitHubStateLabels.Closed, Exact = true });
+    // both tabs carry a live count in their accessible name ("Open (0)", "Closed (904)"), so
+    // neither can be matched exactly — same treatment as the Open tab (Rules/ui-testing.md
+    // → tab counts Open (N)/Closed (N)); observed 2026-12-20 that Closed gained a count
+    private readonly ILocator _closedTabLink = page.GetByRole(AriaRole.Link, new() { Name = GitHubStateLabels.Closed, Exact = false });
     private readonly ILocator _searchCombobox = page.GetByRole(AriaRole.Combobox, new() { Name = "Search issues" });
     private readonly ILocator _searchButton = page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true });
     private readonly ILocator _issuesHeading = page.GetByRole(AriaRole.Heading, new() { Name = GitHubUiLabels.Issues, Level = 1 });

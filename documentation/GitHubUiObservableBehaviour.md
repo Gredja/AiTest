@@ -3,7 +3,7 @@
 **Project:** Gredja (.NET 11.0)
 **Surface under test:** GitHub web UI (https://github.com) — sandbox repo `gredjapl/ui-sandbox` (`TestConfig.UiTestRepo`)
 **Date:** 2026-10-09
-**Last verified:** 2026-11-23 (issues list tabs chrome re-dump UI-4/UI-17; device-verification gotcha UI-1; locator/measurement probes through UI-23)
+**Last verified:** 2026-12-20 (issue status badge Done, issue-list tab counts, timeline onboarding popover; issues list tabs chrome re-dump UI-4/UI-17 on 2026-11-23; device-verification gotcha UI-1; locator/measurement probes through UI-23)
 **Scope:** UI pages and flows (Playwright, Chromium)
 **Test plan history:** retired (lifecycle — plans deleted after implementation); durable status lives in this document and `Rules/ui-testing.md`
 
@@ -76,9 +76,10 @@ When generating or reviewing GitHub UI tests, the AI agent:
 ## Page: Issue detail (UI-6, ui-sandbox)
 
 - URL: `.../issues/{number}` — verified 2026-10-13
-- Title: `heading` containing the issue title; status badge `GetByText("Open"/"Closed", Exact = true)` — verified 2026-10-13
+- Title: `heading` containing the issue title; status badge `GetByText("Open", Exact = true)` / `GetByText("Done", Exact = true)` — GitHub's issue statuses renamed the closed badge to Done (`state=CLOSED`, `stateReason=COMPLETED`, `status.name=Done`); list tabs and pull-request badges still read Closed — verified 2026-12-20 (was Open/Closed, verified 2026-10-13)
 - `button "Close issue"` ⇄ `button "Reopen issue"` — the swap happens after the network round-trip, so it is what the page-object waits for — verified 2026-10-14
 - `button "Edit issue title"` → inline editor: title `textbox` (the first textbox on the page) — verified 2026-10-13
+- Gotcha: the "A more focused timeline" onboarding popover (`heading` level=2 + `button "Got it"`) renders **after** navigation and its `Popover.Content` intercepts pointer events over the right sidebar — dismiss it inside the click attempt (Edit Labels), not once after `GotoAsync` — observed 2026-12-20
 - Save: accessible name is **`Save ( enter )`** (sr-only shortcut hint), so `GetByRole(Button, Name = "Save")` never matches — use `GetByText("Save", Exact = true)` — verified 2026-10-14
 - Comment form: `placeholder "Use Markdown to format your comment"` · `button "Comment"` (exact name); the comment renders only after its POST returns — verified 2026-10-13
 - Create submit redirects to `/issues/{number}` — the URL changes before the title heading renders, so waiting on the heading covers both — verified 2026-10-14
@@ -149,7 +150,7 @@ When generating or reviewing GitHub UI tests, the AI agent:
 
 ## Page: Issues list search & tabs (UI-17, ui-sandbox)
 
-- Tab bar on the default view: `link "Open (N)"` · `link "Closed"` (exact name) — verified 2026-10-19, re-verified 2026-11-23 (`link "Open (0)"` · `link "Closed"`)
+- Tab bar on the default view: `link "Open (N)"` · `link "Active"` · `link "Closed (N)"` — both counts render asynchronously and the Closed count is live (904 in ui-sandbox), so **neither tab may be matched exactly**; use `Exact = false` for both — verified 2026-12-20 (the earlier `link "Closed"` exact-name claim held only before the count loaded; verified 2026-10-19 / 2026-11-23)
 - Query bar: `combobox "Search issues"` · `button "Search"` (exact; distinct from the header `button "Open quick search dialog…"`) — verified 2026-10-19, re-verified 2026-11-23
 - Results: each issue title renders as `heading level=3` and as `link` — verified 2026-10-19
 - The results-count heading loses its space in the accessible name (`"260results"`) — do not assert on it — verified 2026-10-19
