@@ -77,7 +77,7 @@ All changes: plan → approval → changes → report. After a commit — review
 - **After every merge — delete the branch remote AND local (`git branch -d`, never `-D`) and fast-forward local `main` (`git switch main && git pull --ff-only`)**; no confirmation/reminder (hard rule, user 2026-11-04 — `Rules/git.md` → Branches)
 - Commits: ONLY via the `/commit` skill (never by hand); only on request, English, format: action + object
 - Never commit tokens or secrets (the repo holds no `.env`)
-- **Before committing:** `dotnet format --verify-no-changes` + `dotnet test --filter Category=HealthCheck` — both must pass (full run — `/test`)
+- **Before committing:** `dotnet format --verify-no-changes` + `dotnet test --filter Category=HealthCheck` + a run of the test suites the diff can break (affected-suite gate) — all must pass (full run — `/test`)
 - CI: PR gate (`format` + `HealthCheck`) and nightly informational run; never make the live suite a required check (`Rules/git.md` → CI)
 
 ## Key Decisions
@@ -115,7 +115,7 @@ To start working with AI in this project without any explanations:
 3. `dotnet run --project Scripts/Tools -- locator-dump <url> [--waitfor "text"]` — one-off dump of role + accessible name from a page for UI locators (CDP via Playwright, no extra runtimes; uses `.auth/github-ui-state.json` by default, `--anonymous` — without sign-in)
 4. `/test` — run the whole test suite (writes `TestResults/TestRunReport-*.md`), `/test-report` — run + Allure report
 5. `/review-commit` — check uncommitted changes against the project rules
-6. `/commit` — formatting + HealthCheck + commit + push
+6. `/commit` — formatting + HealthCheck + affected-suite run + commit + push
 
 Full list of skills: `.mimocode/skills/`. All changes follow the cycle: plan → approval → changes → report (`Rules/workflow.md`).
 

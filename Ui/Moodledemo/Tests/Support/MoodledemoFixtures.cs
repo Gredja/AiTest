@@ -6,8 +6,9 @@ internal static class MoodledemoFixtures
 {
     private static readonly IReadOnlyList<string> _defaultTitleScripts = ["Latin"];
 
+    // must match the Ui.csproj output path exactly — the CI runner's filesystem is case-sensitive
     private static readonly string _fixturePath = Path.Combine(
-        AppContext.BaseDirectory, "moodledemo", "Fixtures", "expected-langs.json");
+        AppContext.BaseDirectory, "Moodledemo", "Fixtures", "expected-langs.json");
 
     private static readonly FixtureRoot _root = JsonSerializer.Deserialize<FixtureRoot>(
         System.IO.File.ReadAllText(_fixturePath),
