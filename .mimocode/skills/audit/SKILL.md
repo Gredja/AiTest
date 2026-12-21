@@ -34,6 +34,15 @@ primary audit source. Two check layers always run, never one without the other:
 A finding may come from either layer; an audit that only re-lists rule violations or only
 uses the agent's judgment is incomplete.
 
+**Coverage precondition — check BEFORE spawning:** the categories that judge runtime
+behaviour (E1, E2, Z, and the behavioural half of W) are only as good as the suite's ability
+to run. Confirm the relevant suites are green first — at minimum `GitHubUi` for the UI rules.
+If a suite is red for environmental reasons (expired storageState, missing secrets, dead
+sandbox), write `coverage: limited — <suite> not runnable` into the plan header instead of
+implying a full audit. The 2026-12-19 run shipped while GitHubUi was red and therefore missed
+five real UI defects (status badge rename, live tab counts, navigation race, onboarding
+popover intercept, exact-name tab match) that only surfaced after the refresh.
+
 ### Step 2: Collect files (main agent)
 
 ```powershell
@@ -60,43 +69,50 @@ dotnet format analyzers --verify-no-changes        # exit != 0 → analyzer viol
 - A curated-set gap (a rule class the set should cover but does not) is itself a finding
   (suggestion to add `dotnet_diagnostic.<id>` to `.editorconfig` — Stage 2, with approval).
 
-### Step 3: Audit by category (main agent + parallel `explore` subagents)
+### Step 3: Audit by category (main agent + parallel `general` subagents)
 
 Group findings by category; each subagent reads its own `Rules/*.md` files IN FULL first
 (user's rules layer), then scans ALL `.cs` (grep-driven whole-repo coverage is fine, sampling
 is not), additionally applying its own correctness/concurrency/security judgment
 (agent's checks layer — report those with `agent-check (why)` in the Rule column).
 
-#### Category A: Naming & Types (explore subagent)
+#### Category A: Naming & Types (general subagent)
 `Rules/code.md`: PascalCase/camelCase/_camelCase; no abbreviations; Boolean prefix
 Is/Has/Can/Should; file-scoped namespaces; one class per file; `var`; lambda params singular nouns.
 
-#### Category B: Code Style (explore subagent)
+#### Category B: Code Style (general subagent)
 `Rules/code-style.md`: specific exceptions, no exception flow control; `Any()` over
 `Count() > 0`; `FirstOrDefault(pred)`; interpolation/StringBuilder/`IsNullOrEmpty`; magic
 strings (2+ same-meaning → const); null safety (`is not null`, no `null!`); pattern matching.
 
-#### Category C: Code Principles (explore subagent)
+#### Category C: Code Principles (general subagent)
 `Rules/code-principles.md`: guard clauses; expression-bodied single-expression members; no
 magic numbers; no nested ternaries; braces; blank line before return; SOLID points as written.
 
-#### Category D: Models & Config (explore subagent)
+#### Category D: Models & Config (general subagent)
 `Rules/models.md` + `Rules/config.md`: ModelResponse/ModelRequest suffixes; nullable rules;
 plain containers; JSON names only via `JsonFields`; endpoints only in `Core/Config/*Endpoints.cs`
 (no hardcoded URLs in tests).
 
-#### Category E: Tests & Assertions (explore subagent)
-`Rules/assertions.md` + `Rules/test-practices.md` + `Rules/categories.md` + `Rules/ui-testing.md`:
-FluentAssertions only; isolation + register-then-assert + teardown-last; category boundaries;
-`[Description]` ↔ OB sections; non-existent ID pattern; locators only in Page/Form; waits
-post-condition; `ShouldHaveError` where OB documents the message.
+#### Category E1: Tests & Assertions (general subagent)
+`Rules/assertions.md` + `Rules/test-practices.md` + `Rules/categories.md`: FluentAssertions
+only; isolation + register-then-assert + teardown-last; category boundaries; `[Description]`
+↔ OB sections; non-existent ID pattern; `ShouldHaveError` where OB documents the message;
+guarantee-data and read-after-write patterns; seed/negative-floor methodology.
 
-#### Category F: Comments (explore subagent)
+#### Category E2: UI & Localization testing (general subagent)
+`Rules/ui-testing.md` + `Rules/localization-testing.md`: locators live only on Page/Form
+(helpers receive `ILocator`); live-snapshot rule for new locators; waits wait for the OUTCOME
+of an action, never only the URL; storageState auth + device-trust injection; UI write → API
+cleanup; language-agnostic locators, expected values in fixtures, no per-language branching,
+no writes to the demo site.
+
+#### Category F: Comments (general subagent)
 `Rules/comments.md`: zero-default decision procedure; regex comments mandatory; no
 WHAT-comments/AAA/dividers; no TODO/FIXME in committed code; provenance notes belong to OB
 (measured-dated WHY comments are sanctioned — do not flag them).
 
-#### Category R: Structure & placement (explore subagent — read-only, absorbed `/structure-audit`)
+#### Category R: Structure & placement (general subagent — absorbed `/structure-audit`)
 Placement only — naming of CODE symbols is Category A's job. Inventory first:
 ```powershell
 foreach ($proj in @('Api','Core','E2E','Ui','AllureAdapter')) {
@@ -121,7 +137,7 @@ Structure findings go into the same fix plan with move/rename proposals (verdict
 `RENAME` / `MOVE` / `SPLIT` / `DELETE` / `UNTRACK`); the actual moves are executed in Stage 2
 as their own batch — one move per flow + docs sync + gates (Step 5).
 
-#### Category S: Security & log hygiene (explore subagent)
+#### Category S: Security & log hygiene (general subagent)
 Secrets must never be born or printed: hardcoded tokens/passwords/keys in code or tracked
 configs; `Authorization`/`Token`/cookie values leaking into log lines (request/response body
 logging, exception messages, `Console`/Serilog output); `.env`-like files tracked by git;
@@ -130,27 +146,27 @@ that would contain credentials if a test fails. Evidence: `grep` the token prefi
 (`ghp_`, `github_pat_`, `Bearer `) and known env names (`GITHUB_PAT`, `GITHUB_UI_*`, passwords)
 outside sanctioned config readers.
 
-#### Category Y: Async & concurrency (explore subagent)
+#### Category Y: Async & concurrency (general subagent)
 Blocking over async (`.Result`, `.Wait()`, `.WaitAndRetry`-style sync waits on Tasks);
 `async void` methods (except event handlers the framework requires); discarded/`_`-elided
 Tasks with side effects (fire-and-forget); shared mutable static state without synchronization
 (dictionary/list mutated from parallel tests, non-thread-safe `StringBuilder`/file writes across
 tests); `lock` bodies doing I/O for the whole operation.
 
-#### Category Z: Determinism & rerunnability (explore subagent)
+#### Category Z: Determinism & rerunnability (general subagent)
 Culture/timezone dependence (`DateTime.Now` vs injectable clock in asserts, `ToString()`
 without invariant culture in comparisons, calendar/date asserts without fixed input);
 test-order dependence (shared static counters, mutate-then-read global fixtures); re-run
 state (what survives a failed cleanup, what the next run assumes fresh); fixed sleeps without
 measured WHY; reliance on external services beyond the sanctioned sandbox.
 
-#### Category W: Document sync — code ↔ docs (explore subagent)
+#### Category W: Document sync — code ↔ docs (general subagent)
 The document-sync rule made executable: config endpoints ↔ `*ObservableBehaviour.md`;
 `[Description]` ↔ existing OB sections (UI-N/E2E-N); behavior that Rules/* prescribe ↔ what
 the code actually does (stale rule wording vs live behavior — e.g. counter formats that
 changed); OB claims with `verified {date}` older than the code that contradicts them.
 
-#### Category U: Dead code & unused members (explore subagent)
+#### Category U: Dead code & unused members (general subagent)
 Private fields/methods/constants with zero callers (grep each candidate — no guessing);
 unused test helpers and page-object methods; orphaned endpoints/models no test touches;
 stale `#if`/conditional branches. **Before reporting anything as dead: grep `Rules/*.md` —
@@ -160,10 +176,10 @@ a rule-documented utility is API, not dead code** (`RandomIntExclusive` lesson).
 
 | Check | Owner |
 |---|---|
-| A–F, S, Y, Z, W, U, R | one subagent per category (parallel, `general` — it must be able to WRITE its part file) — writes `part-<Category>.md` + `DONE`, replies one line |
+| A–D, E1, E2, F, R, S, Y, Z, W, U | one subagent per category (parallel, `general` — it must be able to WRITE its part file) — writes `part-<Category>.md` + `DONE`, replies one line |
 | Roslyn analyzer pass (Step 2b: build RCS/IDE inventory + `dotnet format analyzers`) | main agent — always-on tooling layer feeding plan rows |
-| Wait for all 12 part files → write the plan file | ONE `general` collector subagent (Step 4) — polls the FOLDER (never the sibling actors), copies rows verbatim, replies one line |
-| Spawn everything, poll the collector, row-count reconciliation, spot-check, presentation | main agent — never blocks on the 12 categories; polls the collector's `status`, acts on a stuck category only after the collector names it |
+| Wait for all 13 part files → write the plan file | ONE `general` collector subagent (Step 4) — polls the FOLDER (never the sibling actors), copies rows verbatim, replies one line |
+| Spawn everything, poll the collector, row-count reconciliation, spot-check, presentation | main agent — never blocks on the 13 categories; polls the collector's `status`, acts on a stuck category only after the collector names it |
 | Fixes (Stage 2) | main agent, batches → gates → `/commit` |
 
 Each subagent tags its rows with the category — the main agent rolls them into plan batches
@@ -179,14 +195,16 @@ Severity: `major` (rule violation, bug risk) | `minor` (style, suboptimal) | `st
 
 **Delivery — file-based fan-in (contract):** the table goes to disk, NOT into the chat.
 Before the first spawn, clear `%TEMP%\gredja-audit\` (stale `part-*.md` from an earlier run
-must never be mistaken for this run's data). Each subagent writes its table to
-`%TEMP%\gredja-audit\part-<Category>.md` (create/overwrite; one
-file per category, e.g. `part-A.md`, `part-R.md`) whose LAST line must be exactly `DONE`.
+must never be mistaken for this run's data). Each subagent writes **exactly one file** —
+`%TEMP%\gredja-audit\part-<Category>.md` (create/overwrite) whose LAST line must be exactly
+`DONE`. Nothing else may be written there: the roll-up reads only `part-*.md`, and the
+collector reports any unexpected file in its final line (observed 2026-12-19: category F
+wrote two stray `.txt` files alongside its part file).
 Until that marker is present the collector (which polls the folder) treats the file as still
 being written and must not read it; a marker such as `DONE.` with punctuation does NOT count.
 Only after the file is complete the subagent replies with a single line:
 `part-<Category> done` — never the table itself (the main context must not be flooded by
-12 full tables; files also survive compaction/session restart). Main does not pace itself by
+13 full tables; files also survive compaction/session restart). Main does not pace itself by
 those replies — it polls the collector instead (Step 4).
 After Step 4 has verified the plan against the parts, delete `%TEMP%\gredja-audit\`
 (the plan file is the durable artifact from then on).
@@ -201,35 +219,42 @@ inline; test data literals inside tests are expected.
 
 **Who waits for whom.** The collector watches the **files**, never the sibling actors — a
 subagent cannot see its brothers (`spawn` / `wait` / `status` / `cancel` belong to primary
-only, M3+). Main does not wait on the 12 categories either: it spawns everything, then polls
-the collector. The12 reply one line each and those replies are ignored for pacing purposes.
+only, M3+). Main does not wait on the 13 categories either: it spawns everything, then polls
+the collector. The 13 reply one line each and those replies are ignored for pacing purposes.
 
-**Spawn order (Step 3 tail, main):** clear `%TEMP%\gredja-audit\` → spawn the 12 category
+**Spawn order (Step 3 tail, main):** clear `%TEMP%\gredja-audit\` → spawn the 13 category
 subagents → **immediately spawn the collector too**, without waiting for a single
 `part-<Category> done`. The collector starts polling in parallel with the categories.
 
 **Collector brief (ONE `general` subagent — brief = contract):**
 
-1. In ONE bash call, poll `%TEMP%\gredja-audit\` every ~15 s until the folder holds all 12
-   expected files (`part-A.md`, `part-B.md`, `part-C.md`, `part-D.md`, `part-E.md`,
-   `part-F.md`, `part-R.md`, `part-S.md`, `part-Y.md`, `part-Z.md`, `part-W.md`,
-   `part-U.md`) **and each of them ends with a line that is exactly `DONE`**. A file that
-   exists but has no `DONE` tail is still being written — keep waiting. Hard deadline ~12 min.
-2. Deadline reached with fewer than 12 ready → **do not roll up a partial set**: reply
-   `partial: <K> of 12 ready, missing: <letters>` and stop. Never read a file without `DONE`.
-3. All 12 ready → read EVERY part file in full.
+1. In ONE bash call, poll `%TEMP%\gredja-audit\` every ~15 s until the folder holds all 13
+   expected files (`part-A.md`, `part-B.md`, `part-C.md`, `part-D.md`, `part-E1.md`,
+   `part-E2.md`, `part-F.md`, `part-R.md`, `part-S.md`, `part-Y.md`, `part-Z.md`,
+   `part-W.md`, `part-U.md`) **and each of them ends with a line that is exactly `DONE`** (no
+   period, no trailing text). A file that exists but has no `DONE` tail is still being written
+   — keep waiting. **Hard deadline 45 min**: the waiting cost is yours to bear and main stays
+   free, so never shorten it for speed — the 2026-12-19 run needed three attempts (12 min and
+   18 min both came back `partial`) before one category had finished reading its rules.
+2. Deadline reached with fewer than 13 ready → **do not roll up a partial set**: reply
+   `partial: <K> of 13 ready, missing: <letters>` and stop. Never read a file without `DONE`.
+3. All 13 ready → read EVERY part file in full. Report in your final line any file in the
+   folder that is not one of the 13 expected names (a category wrote extra output).
 4. Create/overwrite `.mimocode/plans/audit-fixes-<YYYY-MM-DD>.md` exactly as specified under
    "The plan file must contain" below — **inline that whole specification into the brief**;
    the subagent is never sent to read this skill file (what is not in the brief does not
    exist for it).
-5. **Copy rows verbatim:** one part row = one plan row. No merging, no dropping, no rewording
-   of `Sev` / `File:Line` / `Rule`; explanations are carried over as written; every status
-   starts at `pending`.
+5. **Copy rows with content verbatim:** one part row = one plan row. No merging, no dropping,
+   no rewording of `Sev` / `File:Line` / `Rule`; explanations are carried over as written;
+   every status starts at `pending`. The ONE permitted change is markdown escaping: write
+   `|` inside a cell as `\|` so the table stays renderable (a cell containing a regex
+   alternation like `(?:a|b)` otherwise shifts every later column) — escaping is formatting,
+   not content, and is not a breach of "verbatim".
 6. Reply with EXACTLY one line and nothing else — no `Status` / `Summary` wrapper:
-   `plan written: <path> (N rows, K of 12 categories)` — or the `partial: ...` line from 2.
+   `plan written: <path> (N rows, K of 13 categories)` — or the `partial: ...` line from 2.
 
 **Main while the collector runs:** poll it with `status` roughly once a minute (non-blocking);
-main stays free for other work between polls. Never block on the 12 categories directly, never
+main stays free for other work between polls. Never block on the 13 categories directly, never
 blind-repeat `wait`.
 
 **Stuck category (main only):** the collector's `partial:` line names what is missing → main
@@ -239,18 +264,40 @@ back to rolling up itself. The collector has no authority over siblings and must
 **Verification (main — the collector is a messenger, not an authority):**
 
 ```powershell
+# Row count that survives a part file missing its separator row (observed 2026-12-19:
+# part-Z.md had a header but no separator, so "pipes - 2 per file" undercounted by one and
+# reported a false mismatch). Subtract the separator only when one is actually present.
+function Get-DataRowCount([string]$path) {
+    $pipe = @(Get-Content $path | Where-Object { $_ -match '^\|' })
+    $hasSeparator = @($pipe | Where-Object { $_ -match '^\|(\s*-+\s*\|)+\s*$' }).Count -gt 0
+    $pipe.Count - 1 - [int]$hasSeparator      # every table has a header; separator sits under it
+}
+
 $parts = Get-ChildItem "$env:TEMP\gredja-audit\part-*.md"
-$partRows = ($parts | ForEach-Object { Get-Content $_.FullName } |
-  Where-Object { $_ -match '^\|' }).Count - (2 * $parts.Count)   # each part = header + separator
-$planRows = (Get-Content <plan path> | Where-Object { $_ -match '^\|' }).Count - 2
-$partRows -eq $planRows   # must be True, and equal the collector's N
+$partRows = ($parts | ForEach-Object { Get-DataRowCount $_.FullName } | Measure-Object -Sum).Sum
+$planRows = Get-DataRowCount <plan path>
+$partRows -eq $planRows                       # must be True, and equal the collector's N
+
+# Every File:Line cell must resolve — a subagent once cited the wrong document
+# (row 119 pointed at GitHubObservableBehaviour.md, the text lives in GitHubUiObservableBehaviour.md)
+$refs = Select-String -Path <plan path> -Pattern '^\|\s*\d+\s*\|[^|]*\|\s*([^|]+?)\s*\|' |
+    ForEach-Object { $_.Matches[0].Groups[1].Value }
+$missing = $refs | ForEach-Object { ($_ -split ':')[0].Trim() } | Sort-Object -Unique |
+    Where-Object { $_ -and -not (Test-Path -LiteralPath $_) }
+$missing.Count                                # must be 0
+
+# Column count per row: an unescaped | inside a cell shifts every later column
+$table = @(Get-Content <plan path> | Where-Object { $_ -match '^\|' })
+$expected = ([regex]::Matches($table[0], '(?<!\\)\|')).Count
+@($table | Where-Object { ([regex]::Matches($_, '(?<!\\)\|')).Count -ne $expected }).Count   # must be 0
 ```
 
-Counts match → read the plan file ONCE (main needs it to present), spot-check 2–3 rows
-against their part files (all columns, `Rule` included), then go to the presentation below.
-Take `N` from the collector's `plan written: <path> (N rows, ...)` line — subagents tend to
-wrap it in a Status/Summary block, so extract that line, never parse the whole reply.
-Counts mismatch, plan file missing, a `partial:` reply, or a collector that never answered
+All three checks green → read the plan file ONCE (main needs it to present), spot-check 2–3
+rows against their part files (all columns, `Rule` included), then go to the presentation
+below. Take `N` from the collector's `plan written: <path> (N rows, ...)` line — subagents
+tend to wrap it in a Status/Summary block, so extract that line, never parse the whole reply.
+
+Any check red, plan file missing, a `partial:` reply, or a collector that never answered
 (timeout → `status` → `send` wrap-up → `cancel`) → **fallback: main rolls up itself** — reads
 each ready part in full and writes the plan. The collector is an optimisation, never a single
 point of failure.
@@ -359,9 +406,9 @@ their done-criteria are met.
 - PR/CI waits → background watcher subagent, never a blocking loop
 - Findings travel as files (`part-<Category>.md` ending in `DONE`), never as full tables in
   chat; a file without the `DONE` marker is unreadable for the roll-up
-- The roll-up runs in a collector subagent that **polls the folder for the 12 `DONE` markers,
+- The roll-up runs in a collector subagent that **polls the folder for the 13 `DONE` markers,
   never the sibling actors**; main spawns it together with the categories and then polls its
-  `status` — main never blocks on the 12. **Main reconciles part↔plan row counts and
+  `status` — main never blocks on the 13. **Main reconciles part↔plan row counts and
   spot-checks before presenting** — mismatch, missing plan file, a `partial:` reply or
   collector failure means main rolls up itself, and the collector copies rows verbatim (it is
   a messenger, not an authority, and has no `spawn`/`cancel` over anyone)
@@ -374,6 +421,7 @@ their done-criteria are met.
 
 | Version | Date | Change | Author |
 |---|---|---|---|
+| 1.4 | 2026-12-20 | Process defects found on the 2026-12-19 run: category **E split into E1** (tests/assertions) **+ E2** (UI/localization) → 13 categories; collector deadline 12 min → **45 min** ("the waiting cost is the collector's, main stays free"); Verification rewritten to tolerate a part file without a separator row and adds two new checks — every `File:Line` resolves to a real file, every table row carries the header's column count (catches an unescaped `|`); copy rule now permits `\|` escaping as *formatting*; one-file-per-category contract + collector reports stray files; Step 1 gains a **coverage precondition** (suites green, else the plan header says `coverage: limited`); stale `explore` labels corrected to `general` | MiMo |
 | 1.3 | 2026-12-19 | Collector owns the wait (agreed design): it polls `%TEMP%\gredja-audit\` in one bash loop until all 12 files end with exactly `DONE`, or replies `partial: <K> of 12, missing: <letters>`; main spawns it together with the categories and only polls its `status` — main never blocks on the 12, a stuck category is `status`→`send`→`cancel`ed by main after the collector names it. Category subagents corrected `explore` → `general` (explore cannot write); `DONE.` with punctuation explicitly rejected | MiMo |
 | 1.2 | 2026-12-19 | Collector roll-up: Step 4 delegates reading the `part-*.md` files and writing the plan file to ONE `general` subagent (rows copied verbatim, one table per file, reply = one line); main reconciles part↔plan row counts + spot-checks, falls back to rolling up itself on mismatch/timeout — main context keeps ~10–25k tokens of tables out of the roll-up. Smoke test (12 synthetic parts, 2 runs) also surfaced a pre-existing gap: the plan table had no `Rule` column although Step 1/Step 2b promise it — column added | MiMo |
 | 1.1 | 2026-12-16 | File-based fan-in: each category subagent writes `part-<Category>.md` with a trailing `DONE` marker and replies one line; Step 4 roll-up reads files (tail-1 check) — main context no longer absorbs 12 full tables, findings survive compaction | MiMo |
