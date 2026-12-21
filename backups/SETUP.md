@@ -379,7 +379,7 @@ MiMoCode:
 |---------|-----------|
 | `/test` | Запускает все тесты + пишет TestRunReport-*.md в `TestResults/` |
 | `/test-report` | Запускает тесты + генерирует Allure-отчёт |
-| `/commit` | Форматирование + анализаторы + HealthCheck + коммит + пуш + Slack-уведомление (`✅ commit …` через MCP `slack-local`); финальный отчёт — JSON в `TestResults/CommitReport-*.json` + таблица в чате; **eval-гейт**: правка `*test-gen*` скиллов блокируется без таблицы eval-прогона из `documentation/SkillEval/`; **гейт структуры скиллов**: правка `.mimocode/skills/**` блокируется без `PASS` у `dotnet run --project Scripts/Tools -- validate-skill <папка>` по каждому изменённому скиллу |
+| `/commit` | Форматирование + анализаторы + HealthCheck + прогон задетых сьютов (affected-suite гейт: по диффу определяются сьюты, которые изменения могут сломать, и гоняются они; docs-only дифф — явный skip) + коммит + пуш + Slack-уведомление (`✅ commit …` через MCP `slack-local`); финальный отчёт — JSON в `TestResults/CommitReport-*.json` + таблица в чате; **eval-гейт**: правка `*test-gen*` скиллов блокируется без таблицы eval-прогона из `documentation/SkillEval/`; **гейт структуры скиллов**: правка `.mimocode/skills/**` блокируется без `PASS` у `dotnet run --project Scripts/Tools -- validate-skill <папка>` по каждому изменённому скиллу |
 | `/review` | Полное ревью проекта по Rules |
 | `/review-commit` | Ревью не закоммиченных изменений |
 | `/review-pr` | Ревью pull request |
@@ -492,7 +492,7 @@ git checkout -b features/add-user-tests
 - План → одобение → изменения → отчёт
 - Все `dotnet build/test/format` — через `Gredja.slnx` (в корне проекта; `.sln` нет)
 - Параллелизм тестов: Api/E2E — **1 поток** (`.runsettings` `<NUnit><NumberOfTestWorkers>`, авто-применяется через `RunSettingsFilePath` в `Directory.Build.props`; это supported-режим Rules/test-practices.md — 8 даёт гонки на shared guarantee data, точечно: `dotnet test` с `NUnit.NumberOfTestWorkers=N` в adapter-секции после двойного тире); Ui — **последовательно** (`[assembly: Parallelizable(None)]` в `Ui/AssemblyInfo.cs` — фикстуры делят один storageState). **Two-pass:** `/test` и nightly гоняют `Scripts/test-parallel-rerun.ps1` — pass 1 в 8 воркеров, упавшие тесты перегоняются в 1 потоке (фильтр без скобок parameterized FQN); вердикт по pass 2: flaky лечится → зелёный, персистентный дрейф → красный, exit ≠ 0 без Failed в TRX → infrastructure/filter error (не recovery), тоже красный
-- Перед коммитом: `dotnet format --verify-no-changes` + `dotnet test --filter Category=HealthCheck` должны пройти (полный прогон — `/test`)
+- Перед коммитом: `dotnet format --verify-no-changes` + `dotnet test --filter Category=HealthCheck` + прогон сьютов, задетых диффом — всё должно пройти (полный прогон — `/test`)
 - SDK пин: `global.json` → `11.0.100`, `rollForward: latestFeature` — сборка на другой машине берёт ближайший совместимый SDK, а не случайный
 - Коммиты только по запросу
 - Гигиена репо: корень — только файлы проекта; вывод инструментов → gitignored/%TEMP%; после массовых правок `git add -A` без EOL-warning (`.gitattributes`: .cs/.csproj → CRLF, .md → LF; LF-файлы от инструментов нормализует `Scripts/normalize-eol.ps1` — перед add запускает `/commit`); структурные изменения включают удаления gitignored-файлов → `FILE_STRUCTURE.md`/`AGENTS.md` обновлять в том же ходу, даже без коммита

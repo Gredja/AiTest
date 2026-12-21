@@ -23,7 +23,8 @@
 ## Commits
 
 - **Always commit through the `/commit` skill** — hand-rolled `git add`/`git commit` is
-  forbidden (hard rule, 2026-10-16): the skill enforces the format + HealthCheck gates,
+  forbidden (hard rule, 2026-10-16): the skill enforces the format + HealthCheck +
+  affected-suite gates (run the suites the diff can break — mapping in the skill, 2026-12-21),
   the all-rules review, the backups/FILE_STRUCTURE sync and `Scripts/normalize-eol.ps1`
 - Only on user request
 - English language

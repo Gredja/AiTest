@@ -436,7 +436,10 @@ The UI rarely exposes the created id. Cleanup composition:
 ## 7. Git & CI design
 
 - **Pre-commit gates (local, mandatory):** formatter verify + analyzer verify (when the project
-  ships an analyzer set) + the fast deterministic `HealthCheck` subset. Any fails → fix, never
+  ships an analyzer set) + the fast deterministic `HealthCheck` subset + an **affected-suite
+  run** — map the diff to the test suites it could break (by folder/consumer blast radius) and
+  run exactly those with a category/FQN filter; a docs-only diff skips this gate explicitly.
+  Any fails → fix, never
   bypass with `--no-verify`. When a gate needs secrets/tokens, run it through a self-loading
   wrapper (load credentials on demand, then run the command): every new shell/process starts
   with an empty environment, and a manual load-prefix depends on the caller remembering it.

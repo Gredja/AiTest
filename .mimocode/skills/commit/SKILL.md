@@ -62,7 +62,7 @@ If blocking issues found: report them and STOP. Do not commit.
 
 If only suggestions/nits: report them but proceed.
 
-## Step 5: HealthCheck tests
+## Step 5: Tests — HealthCheck + affected suites
 
 ```
 ./Scripts/with-secrets.ps1 dotnet test --verbosity minimal --filter Category=HealthCheck
@@ -73,6 +73,19 @@ process, so a load done earlier in the session is already gone (project secrets 
 memory-only by design, Rules/config.md).
 
 If ANY tests fail: report the failures and STOP. Do not commit.
+
+**Affected-suite run (additional gate, user 2026-12-21):** after HealthCheck passes, map the
+diff to the test suites it could break and run exactly those through the same `with-secrets`
+wrapper (category or FQN filter). Judgement is part of the review — the mapping below is an
+orienter, not an exhaustive table:
+
+- `Ui/Moodledemo/**` touched (tests, pages, fixtures, the helpers they consume) → `--filter Category=MoodleDemo`
+- `Ui/github/**` touched → `--filter Category=GitHubUi` (local-only suite; needs `.auth/` state)
+- Api/E2E test files touched → the touched fixtures at minimum (`--filter "FullyQualifiedName~{Fixture}"`); shared infrastructure (`Core/Helpers`, `Core/Config`, generators) → the service category or the fixtures that consume it, chosen by blast radius
+- docs/skills/rules-only diff → skip this gate and say so in the report (no code under test)
+
+A failure in an affected suite blocks the commit exactly like HealthCheck. Name the suites
+you ran (or why none apply) in the Step 8 report.
 
 ## Step 6: Sync backups
 
@@ -174,3 +187,4 @@ Backup sync | Files / Commit | Push | Slack.
 | 1.2 | 2026-11-18 | Step 6: **skill structure gate** added — `python Scripts/validate-skill.py` (vendored) must PASS on every changed `.mimocode/skills/**` folder; independent of the test-gen eval gate | MiMo |
 | 1.3 | 2026-11-23 | Step 6 structure gate command ported to C# — `dotnet run --project Scripts/Tools -- validate-skill` (python prerequisite dropped; output/exit-code contract unchanged, parity-verified) | MiMo |
 | 1.4 | 2026-12-14 | Step 5 HealthCheck routed through `Scripts/with-secrets.ps1` (self-loading wrapper) — each terminal invocation is a fresh process, an earlier in-session load is gone | MiMo |
+| 1.5 | 2026-12-21 | Step 5 gains the **affected-suite gate**: after HealthCheck, map the diff to the suites it can break and run them (category/FQN filter); docs-only diffs skip explicitly; suites named in the Step 8 report — user decision 2026-12-21 | MiMo |
