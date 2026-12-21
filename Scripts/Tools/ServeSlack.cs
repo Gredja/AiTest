@@ -230,7 +230,7 @@ internal static class ServeSlack
         if (toolName == ToolNames.PostMessage)
         {
             var channel = ReadString(arguments, ToolParams.Channel) ?? defaultChannel;
-            if (channel is null)
+            if (string.IsNullOrEmpty(channel))
             {
                 throw new InvalidOperationException(
                     "No channel given and no defaultChannel in Scripts/mcp-slack/config.json");
@@ -407,20 +407,26 @@ internal static class ServeSlack
 
     private static string ReadDefaultChannel()
     {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
+        // spawn runs the dll from %TEMP% (BaseDirectory never reaches the repo) but pins the
+        // working directory to the repo root — both roots, same as SlackInbox.ReadConfig
+        var roots = new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() };
+        foreach (var root in roots)
         {
-            var configPath = Path.Combine(directory.FullName, SlackApi.ConfigRelativePath);
-            if (File.Exists(configPath))
+            var directory = new DirectoryInfo(root);
+            while (directory is not null)
             {
-                using var document = JsonDocument.Parse(File.ReadAllText(configPath));
+                var configPath = Path.Combine(directory.FullName, SlackApi.ConfigRelativePath);
+                if (File.Exists(configPath))
+                {
+                    using var document = JsonDocument.Parse(File.ReadAllText(configPath));
 
-                return document.RootElement.TryGetProperty("defaultChannel", out var channel)
-                    ? channel.GetString() ?? string.Empty
-                    : string.Empty;
+                    return document.RootElement.TryGetProperty("defaultChannel", out var channel)
+                        ? channel.GetString() ?? string.Empty
+                        : string.Empty;
+                }
+
+                directory = directory.Parent;
             }
-
-            directory = directory.Parent;
         }
 
         return string.Empty;
