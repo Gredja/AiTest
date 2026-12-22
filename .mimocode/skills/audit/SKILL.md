@@ -142,7 +142,11 @@ Secrets must never be born or printed: hardcoded tokens/passwords/keys in code o
 configs; `Authorization`/`Token`/cookie values leaking into log lines (request/response body
 logging, exception messages, `Console`/Serilog output); `.env`-like files tracked by git;
 secrets interpolated into `[Description]`/test data; test logs under `%TEMP%`/`TestResults`
-that would contain credentials if a test fails. Evidence: `grep` the token prefixes
+that would contain credentials if a test fails. PII (e-mail addresses and other
+personally identifiable data) is the same leak class: unredacted e-mails in Serilog/`Console`
+output, exception messages, reports or `[Description]`/test data — reports already redact via
+`RedactPii`, so a raw e-mail reaching a log line is a finding, not a style note. Evidence:
+`grep` the token prefixes
 (`ghp_`, `github_pat_`, `Bearer `) and known env names (`GITHUB_PAT`, `GITHUB_UI_*`, passwords)
 outside sanctioned config readers.
 
@@ -421,6 +425,7 @@ their done-criteria are met.
 
 | Version | Date | Change | Author |
 |---|---|---|---|
+| 1.5 | 2026-12-21 | Category S gains **PII as an explicit leak class** (unredacted e-mails in logs/reports/`[Description]` — same severity as secrets; `RedactPii` is the sanctioned mechanism, raw e-mail in a log line is a finding) — M6 practice gap 2026-12-21 | MiMo |
 | 1.4 | 2026-12-20 | Process defects found on the 2026-12-19 run: category **E split into E1** (tests/assertions) **+ E2** (UI/localization) → 13 categories; collector deadline 12 min → **45 min** ("the waiting cost is the collector's, main stays free"); Verification rewritten to tolerate a part file without a separator row and adds two new checks — every `File:Line` resolves to a real file, every table row carries the header's column count (catches an unescaped `|`); copy rule now permits `\|` escaping as *formatting*; one-file-per-category contract + collector reports stray files; Step 1 gains a **coverage precondition** (suites green, else the plan header says `coverage: limited`); stale `explore` labels corrected to `general` | MiMo |
 | 1.3 | 2026-12-19 | Collector owns the wait (agreed design): it polls `%TEMP%\gredja-audit\` in one bash loop until all 12 files end with exactly `DONE`, or replies `partial: <K> of 12, missing: <letters>`; main spawns it together with the categories and only polls its `status` — main never blocks on the 12, a stuck category is `status`→`send`→`cancel`ed by main after the collector names it. Category subagents corrected `explore` → `general` (explore cannot write); `DONE.` with punctuation explicitly rejected | MiMo |
 | 1.2 | 2026-12-19 | Collector roll-up: Step 4 delegates reading the `part-*.md` files and writing the plan file to ONE `general` subagent (rows copied verbatim, one table per file, reply = one line); main reconciles part↔plan row counts + spot-checks, falls back to rolling up itself on mismatch/timeout — main context keeps ~10–25k tokens of tables out of the roll-up. Smoke test (12 synthetic parts, 2 runs) also surfaced a pre-existing gap: the plan table had no `Rule` column although Step 1/Step 2b promise it — column added | MiMo |
