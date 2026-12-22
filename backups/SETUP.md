@@ -247,6 +247,15 @@ workflow'ам больше не нужен (можно удалить в нас�
 copy testsettings.example.json testsettings.json
 ```
 
+**Что в `testsettings.example.json` НЕ является секретом:** `MoodleDemo.Password`
+(`moodle26`) — это публичный демо-пароль стандартных аккаунтов
+student/teacher/manager/parent/privacyofficer на `school.moodledemo.net` (опубликован
+самим сайтом demo; зафиксирован в `documentation/MoodleObservableBehaviour.md` →
+«Auth Scope Requirements»). Он намеренно лежит в трекаемом example, чтобы CI-генерация
+`testsettings.json` из example работала без ручных шагов; в Infisical его несут
+только если демо-кред когда-нибудь перестанет быть публичным. Настоящие секреты
+(`GITHUB_PAT`, `GITHUB_UI_*`, `SLACK_BOT_TOKEN`) в эти файлы не попадают никогда.
+
 **Порядок чтения токена** (`TestConfig.GitHubToken`, проверяй по коду, не по памяти):
 
 1. `GitHub.Token` из `testsettings.json`
