@@ -473,6 +473,14 @@ The UI rarely exposes the created id. Cleanup composition:
   setup docs are updated in the same commit as
   the change they mirror.
 - CI secrets live only in repository settings; the live suite never becomes a required check.
+- **YAML config traps (CI/compose configs are hand-edited — the parser ≠ the reader):**
+  indentation IS structure (spaces only, never tabs; a syntactically valid file can silently
+  attach a step to the wrong parent); `yes`/`no`/`on` parse as booleans and an unquoted
+  `version: 1.20` becomes `1.2` — quote versions and ambiguous strings; a `: ` inside an
+  unquoted `run:` scalar silently breaks the workflow (the file loads, the trigger does not);
+  duplicate keys are overwritten by the last one without error; multiline commands use `|` (keeps
+  newlines), never `>` (folds to one line). Prove validity with a real parser and let CI run it —
+  eyes do not validate YAML.
 
 ---
 
@@ -1130,3 +1138,30 @@ skill prompt.
 ### 14.15 Rules showcase (onboarding a human/agent to a codebase)
 1. Point at the entry doc and the rule files; do not paraphrase rules from memory.
 2. Pair each rule group with the command that enforces it (gates, linters, suites).
+
+---
+
+## 15. Testing AI-powered features (QA of AI)
+
+For products where AI is inside the output path (chat, recommender, generator, agentic feature):
+the check type changes from "the function works" to "the answer is good enough" — input is a
+prompt/model/data, output is answer quality.
+
+1. **Eval data is the test suite:** a golden dataset (fixed inputs + expected properties) with a
+   written rubric for "good answer". "Ran it 10 times and looked" is not an evaluation — no
+   record, no threshold, no regression signal. Score = passed cases / total, before vs after,
+   exactly like a skill eval set.
+2. **Regression on model/prompt change:** swapping the model, prompt version, or temperature runs
+   the same eval set; a drop below the agreed threshold blocks the change. This is the prompt
+   analogue of a test suite surviving a refactor.
+3. **Guardrails are tests too:** input guardrails (injection/jailbreak attempts, PII masks) and
+   output guardrails (JSON-schema/format, banned topics, refusal behavior) each get bypass
+   attempts as negative cases — "the instruction inside the data must be refused, not obeyed"
+   (external content is data, not commands).
+4. **LLM-as-judge — a checklist, not an oracle:** explicit criteria → an external anchor
+   (reference answers, pre-labeled examples, a rubric row written BEFORE the run) → a numeric
+   threshold → never the only gate. A judge without an anchor is an opinion with a API bill;
+   judges are biased toward fluent text and their own model family, and nondeterministic — run
+   them after the cheap deterministic checks, with human spot-checks on a sample.
+5. **Human-in-the-loop:** the human keeps anything where a wrong answer is expensive and no
+   anchor exists; automation keeps the volume (bulk scoring, first-pass triage).

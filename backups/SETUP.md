@@ -535,6 +535,8 @@ git checkout -b features/add-user-tests
 
 Напиши `/review-commit` — MiMoCode проверит все не закоммиченные изменения по правилам проекта.
 
+Если правил файлы в `Core/Helpers/**` (ассерты/хелперы ожиданий) — дополнительно mutation-проверка: `dotnet tool restore`, затем по шагу из `Rules/test-practices.md` → «Mutation sensitivity check» (Stryker на затронутый файл против офлайн-сьюта `Category=Core`; выжившие логические мутанты убиваются тестами в том же изменении).
+
 ### "Закоммить изменения"
 
 Напиши `/commit` — MiMoCode проверит форматирование, сделает ревью, запустит HealthCheck-тесты, синхронизирует бэкапы, закоммитит и запушит.
