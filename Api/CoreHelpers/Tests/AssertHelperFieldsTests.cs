@@ -78,6 +78,39 @@ public class AssertHelperFieldsTests
         act.Should().Throw<AssertionException>();
     }
 
+    [Test]
+    [Category("Negative")]
+    public void ShouldHaveValidFields_NullEntity_Throws()
+    {
+        Entity? entity = null;
+
+        var act = () => entity!.ShouldHaveValidFields();
+
+        act.Should().Throw<AssertionException>();
+    }
+
+    [Test]
+    [Category("Regression")]
+    public void ShouldHaveValidContract_ValidEntity_DoesNotThrow()
+    {
+        var entity = new Entity { Id = 1, Name = "value", Score = MaximumScore };
+
+        var act = () => entity.ShouldHaveValidContract();
+
+        act.Should().NotThrow();
+    }
+
+    [Test]
+    [Category("Negative")]
+    public void ShouldHaveValidContract_InvalidEntity_Throws()
+    {
+        var entity = new Entity { Id = 0, Name = null, Score = MaximumScore };
+
+        var act = () => entity.ShouldHaveValidContract();
+
+        act.Should().Throw<AssertionException>();
+    }
+
     private sealed class Entity
     {
         [PositiveId]

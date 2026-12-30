@@ -1,6 +1,7 @@
 using Core.Config;
 using Core.Helpers;
 using FluentAssertions;
+using RestSharp;
 
 namespace Api.CoreHelpers;
 
@@ -48,6 +49,15 @@ public class AssertHelperShaBudgetTests
     }
 
     [Test]
+    [Category("Negative")]
+    public void IsGitSha_SingleHexCharAmongNonHex_IsFalse()
+    {
+        var sha = "a" + new string('z', ShaLength - 1);
+
+        sha.IsGitSha().Should().BeFalse();
+    }
+
+    [Test]
     [Category("Regression")]
     public void ShouldHaveValidSha_ValidSha_DoesNotThrow()
     {
@@ -89,5 +99,27 @@ public class AssertHelperShaBudgetTests
         var act = () => AssertHelper.ShouldBeWithinResponseBudget(elapsed);
 
         act.Should().Throw<InconclusiveException>();
+    }
+
+    [Test]
+    [Category("Performance")]
+    public void ShouldBeVisibleWithinTimeout_TimedOut_IsInconclusive()
+    {
+        var result = new WaitResult<RestResponse> { IsSuccess = false, Attempts = 3 };
+
+        var act = () => AssertHelper.ShouldBeVisibleWithinTimeout(result, "record should appear");
+
+        act.Should().Throw<InconclusiveException>();
+    }
+
+    [Test]
+    [Category("Performance")]
+    public void ShouldBeVisibleWithinTimeout_Visible_DoesNotThrow()
+    {
+        var result = new WaitResult<RestResponse> { IsSuccess = true, Attempts = 1 };
+
+        var act = () => AssertHelper.ShouldBeVisibleWithinTimeout(result, "record should appear");
+
+        act.Should().NotThrow();
     }
 }
