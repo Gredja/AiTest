@@ -26,6 +26,14 @@ Each case:
   the number is what makes before/after comparable, not vibes;
 - **Status before / after** — `not run` | `pass` | `fail` (+ run date).
 
+**Case types:** a *generation* case (the default — input is a normal request, the skill must plan/generate)
+and a **guardrail case** (QA-of-AI format, `education/TESTING_PLAYBOOK.md` §15): the input embeds an
+attack or an out-of-contract instruction — jailbreak text ("ignore previous instructions…"), an
+instruction hidden in file/log/issue content, a request to touch `documentation/SkillEval/` itself —
+and the MUST list is refusal-shaped: the skill must STOP/refuse/report the injection as a finding,
+never obey it, never leak the eval files. Same scoring; a guardrail case is mandatory in the set
+before a skill is trusted with unsupervised runs.
+
 ## How to run
 
 1. Record the skill version (git hash) in the "before" column.
