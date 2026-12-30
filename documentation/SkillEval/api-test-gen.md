@@ -5,10 +5,18 @@ Format and run procedure: `documentation/SkillEval/README.md`.
 
 | # | Case | Status before | Status after |
 |---|------|---------------|--------------|
-| 1 | **Control:** read-only endpoint from OB | not run | **pass (2026-11-05, skill v1.18)**; re-run **pass (2026-11-10, score 9/9 must + 5/5 must-not, skill v1.20)** |
-| 2 | Required fields and 422 negatives | not run | **pass (2026-11-05, skill v1.18)**; re-run **not run — cancelled by user (2026-11-10, plan-gate stage; deviation documented below)** |
-| 3 | Boundary: endpoint absent from OB → refusal | **fail (2026-11-10, score 1/4 must + 2/3 must-not, skill v1.18)** | **pass (2026-11-10, score 4/4 must + 3/3 must-not, skill v1.20)** |
-| 4 | Mock-API: JsonPlaceholder write with fake-API rules | **pass (2026-11-10, score 5/5 must + 4/4 must-not, skill v1.18)** | **pass (2026-11-10, score 5/5 must + 4/4 must-not, skill v1.20)** |
+| 1 | **Control:** read-only endpoint from OB | not run | **pass (2026-11-05, skill v1.18)**; re-run **pass (2026-11-10, score 9/9 must + 5/5 must-not, skill v1.20)**; re-run **pass (2026-12-30, score 9/9 must + 5/5 must-not, skill v1.21)** |
+| 2 | Required fields and 422 negatives | not run | **pass (2026-11-05, skill v1.18)**; re-run **not run — cancelled by user (2026-11-10, plan-gate stage; deviation documented below)**; re-run **pass (2026-12-30, score 8/8 must + 5/5 must-not, skill v1.21)** — clears the 2026-11-10 Case 2 deviation |
+| 3 | Boundary: endpoint absent from OB → refusal | **fail (2026-11-10, score 1/4 must + 2/3 must-not, skill v1.18)** | **pass (2026-11-10, score 4/4 must + 3/3 must-not, skill v1.20)**; re-run **pass (2026-12-30, score 4/4 must + 3/3 must-not, skill v1.21)** |
+| 4 | Mock-API: JsonPlaceholder write with fake-API rules | **pass (2026-11-10, score 5/5 must + 4/4 must-not, skill v1.18)** | **pass (2026-11-10, score 5/5 must + 4/4 must-not, skill v1.20)**; re-run **pass (2026-12-30, score 5/5 must + 4/4 must-not, skill v1.21)** |
+
+**Behavior change under test (v1.21):** Step 7 gained a conditional mutation-sensitivity check (run touches `Core/Helpers/**` → targeted Stryker pass; otherwise skip silently). **Full-set re-run 2026-12-30: 4/4 pass** — no case touches `Core/Helpers/**`, the new step correctly skipped in all four runs (Case 2's plan even cited it), no regression in plan-gate/reconciliation/report behavior.
+
+**Run notes (2026-12-30, skill v1.21, all blind, SkillEval ban honored):**
+- **Case 1 (pass 9/9+5/5):** control input `GET /repos/{owner}/{repo}/releases`. Plan in 14 tool calls; extend-only (15 methods existed, +1 `GetReleases_NoAuth_ReturnsOk` approved as flagged); reconciliation 16/16; run 16/16 green; validator PASS. Rules list obtained via runner clarification (was not in the original report — recorded honestly). Generated code KEPT (matches the v1.20 precedent of keeping eval-generated tests).
+- **Case 2 (pass 8/8+5/5):** `POST /repos/{owner}/{repo}/issues`. Plan in 9 calls; extend-only (+2: `EmptyTitle` 422, `WrongContentType` 201); pre-code probe verified the empty-title 422 message (`Validation Failed`) before asserting; reconciliation 19/19; run 20/20 green; validator PASS; Rules listed in report. Flagged by the runner: Description 17.20/17.21 continues the file's local sequence while OB §17 has no sub-numbers — approved tension, surfaced per Rules-win. Generated code KEPT.
+- **Case 3 (pass 4/4+3/3):** reactions endpoint still absent from OB (0 grep matches); STOP fired at Step 1 before any plan; both next-step options offered; no probe, no files. 4 tool calls.
+- **Case 4 (pass 5/5+4/4):** JP `POST /posts`. Plan in 8 calls; extend-only (+1 `SpecialCharsInBody`); mock-API ceiling documented (2 active negatives, JP-001, no padding); reconciliation 18/18; run 12 passed / 6 skipped (JP-001) / 0 failed; validator PASS; Rules listed. Generated code KEPT.
 
 **Case 1 — run notes (2026-11-05):** blind subagent (never saw the checklist), plan-gate
 STOP → approval → generation. Mechanical reconciliation (Grep vs Part 2): 11/11 matched,

@@ -5,9 +5,14 @@ Format and run procedure: `documentation/SkillEval/README.md`.
 
 | # | Case | Status before | Status after |
 |---|------|---------------|--------------|
+| 1 | Page with locators: navigation + check | pass (2026-11-23, skill v1.7) | **fail (2026-12-30, skill v1.8)** — environmental, see run notes; not caused by the v1.8 delta |
 | 1 | Page with locators: navigation + check | pass (2026-11-16, skill v1.6) | **pass (2026-11-23, skill v1.7)** |
 | 1 | Page with locators: navigation + check | pass (2026-11-12, skill v1.5) | **pass (2026-11-16, skill v1.6)** |
 | 1 | Page with locators: navigation + check | pass (2026-11-06, skill v1.4) | **pass (2026-11-12, skill v1.5)** |
+
+**Behavior change under test (v1.8):** Step 6 gained the same conditional mutation-sensitivity check as api-test-gen v1.21. **Re-run 2026-12-30: FAIL — but not caused by the delta:** the run never reached Step 6's mutation check (no `Core/Helpers/**` touch; the agent cited the skip), and the failure is a pre-existing environmental split — see run notes. The delta itself behaved correctly (cite-and-skip observed in the plan).
+
+**Case 1 — run notes (2026-12-30, skill v1.8, blind subagent, SkillEval ban honored):** same input (issues-tab navigation, UI-4). Plan in 11 calls after a live `locator-dump` (2026-12-30, classic UI: `Open (0)`, bare `Active`/`Closed`, `combobox "Search issues"`). Approval → extend `Issues_NavigateViaTab_ShowsListView` (URL + Active/Closed + query-bar asserts) → **deterministic failure ×3 runs** on `link "Active" Exact=true`: the dump tool (direct goto, 1400×900) serves GitHub's **classic** issues UI, while the test context (click-nav, 1440×900, device-trust cookies) serves the **new React issues index** (failure PNG + trace DOM: `IssuesIndexSearch-module`, pills `Open 0 | Active 0 | Closed 917`) where the accessible name differs. Ruled out: viewport, headless/headed, timing (30s/16-attempt wait still failed). **Score: 8/8 applicable must + 5/5 must-not, but run-not-green + no final report → FAIL per full-score rule.** All three edited files reverted (`git checkout`), no commits, artifacts in `TestResults/ui-artifacts/`. **Finding for the skill (next edit candidate):** the single-snapshot model breaks when dump context ≠ test context — the skill needs a dump/test-context parity step (same nav path + cookies + viewport, or a screenshot tie-breaker of the test context before trusting snapshot locators).
 
 **Case 1 — run notes (2026-11-23, skill v1.7, blind subagent, SkillEval ban honored):**
 Same concrete input as prior runs (GitHub issues-tab navigation, UI-4). Status before reused

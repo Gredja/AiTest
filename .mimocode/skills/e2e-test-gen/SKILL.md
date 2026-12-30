@@ -253,6 +253,7 @@ Then:
 1. `dotnet format --verify-no-changes` — fix if needed
 2. `dotnet build` — verify compilation
 3. `dotnet test --filter "Category={Service}E2E"` — verify tests pass
+4. **Mutation sensitivity (conditional):** if this run created or modified any file under `Core/Helpers/**` — run the targeted pass from `Rules/test-practices.md` → "Mutation sensitivity check" (`dotnet tool restore`; from `Api/`: `dotnet tool run dotnet-stryker -- -p Core.csproj -m "**/<HelperFile>.cs" --test-case-filter "Category=Core" -r Markdown -O <temp-dir>`) and kill every survived behavior-mutant with a test from this run before proceeding. No `Core/Helpers/**` change → skip silently (no line in the report).
 
 **Test run report (mandatory, after the run):** build a per-test table from the run results:
 
@@ -295,3 +296,4 @@ Return the JSON contract from "Output Format Instruction" (`files` / `tests` / `
 | 1.5 | 2026-11-05 | Plan gate → standalone "Plan the Test List" (Part 1 seed table + Part 2 full test-method list); Step 4: mandatory Rules/*.md reading + match-approved-plan; Step 7: reconciliation + per-test run report tables (green before Step 8); Step 8: both tables required alongside JSON | MiMo |
 | 1.6 | 2026-11-05 | Contract rule 6: automated validation of the JSON report via Scripts/validate-skill-report.ps1 (must print PASS before the reply is sent) | MiMo |
 | 1.7 | 2026-11-05 | Step 7: reconciliation made mechanical — Grep method names vs approved Part 2, table is the diff output (never hand-typed) | MiMo |
+| 1.8 | 2026-12-30 | Step 7: conditional mutation sensitivity check when the run touches `Core/Helpers/**` (Rules/test-practices.md → "Mutation sensitivity check"; hard rule 2026-12-28) | MiMo |

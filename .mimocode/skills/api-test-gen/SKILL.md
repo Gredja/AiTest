@@ -249,6 +249,7 @@ Mismatches (renamed / missing / extra method) → fix the code to match the plan
 Then:
 1. Run `dotnet format --verify-no-changes` — fix if needed
 2. Run `dotnet test --filter "GetAll{Endpoint}"` — verify new tests pass
+3. **Mutation sensitivity (conditional):** if this run created or modified any file under `Core/Helpers/**` — run the targeted pass from `Rules/test-practices.md` → "Mutation sensitivity check" (`dotnet tool restore`; from `Api/`: `dotnet tool run dotnet-stryker -- -p Core.csproj -m "**/<HelperFile>.cs" --test-case-filter "Category=Core" -r Markdown -O <temp-dir>`) and kill every survived behavior-mutant with a test from this run before proceeding. No `Core/Helpers/**` change → skip silently (no line in the report).
 
 **Test run report (mandatory, after the run):** build a per-test table from the run results:
 
@@ -294,3 +295,4 @@ Return the JSON contract from "Output Format Instruction" (`files` / `tests` / `
 | 1.18 | 2026-11-05 | Step 7: reconciliation made mechanical — Grep method names vs approved Part 2, table is the diff output (never hand-typed) | MiMo |
 | 1.19 | 2026-11-08 | P4 anti-dilution split: Step 4 gate, Output Format contract, GetAll template, and author history moved to references/ (plan-gate, report-contract, test-template, history) — main file shortened with read-in-full pointers; behavior unchanged | MiMo |
 | 1.20 | 2026-11-10 | Eval before/after (M2 Day 6): Step 1 — missing OB section → STOP and ask the runner (no self-assigned probing/planning, Case 3 finding); Step 5 — register-then-assert hard constraint, conditional registration forbidden (Case 2 finding from 2026-11-05) | MiMo |
+| 1.21 | 2026-12-30 | Step 7: conditional mutation sensitivity check when the run touches `Core/Helpers/**` (Rules/test-practices.md → "Mutation sensitivity check"; hard rule 2026-12-28) | MiMo |

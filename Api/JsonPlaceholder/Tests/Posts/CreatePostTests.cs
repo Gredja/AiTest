@@ -1,4 +1,5 @@
 using Core.Models.JsonPlaceholder;
+using Core.Generators;
 using Core.Generators.JsonPlaceholder;
 using Core.Config;
 using Core.Helpers;
@@ -20,6 +21,7 @@ public class CreatePostTests : JsonPlaceholderRequestHelper
     private const int WrongFieldTypeValue = 123;
     private const string IgnoreMissingFieldsBug = "JsonPlaceholder mock: accepts any body — missing required fields still return 201 — Bug: documentation/Bugs/JsonPlaceholder/JP-001-create-post-accepts-empty-body.md";
     private const string SpecialCharsTitle = "Test special chars: <>&\"";
+    private const string SpecialCharsBody = "Test body special chars: <>&\"";
     private const string NonObjectJson = "\"just-a-string\"";
     private const string NotANumberUserId = "not-a-number";
 
@@ -228,5 +230,17 @@ public class CreatePostTests : JsonPlaceholderRequestHelper
 
         response.ShouldHaveStatusCode(HttpStatusCode.Created);
         response.Data!.Id.Should().Be(JsonPlaceholderEndpoints.ExpectedCreatedPostId);
+    }
+
+    [Test]
+    [Category("Smoke")]
+    [Description("19.5 Special chars in body are accepted")]
+    public async Task CreatePost_SpecialCharsInBody_ReturnsCreated()
+    {
+        var specialPost = PostGenerator.Create(TestUserId, DataGenerator.RandomTitle("Post"), SpecialCharsBody);
+        var response = await Post<PostModelRequest, PostModelResponse>(JsonPlaceholderEndpoints.Posts, specialPost);
+
+        response.ShouldHaveStatusCode(HttpStatusCode.Created);
+        response.Data!.Body.Should().Be(SpecialCharsBody);
     }
 }

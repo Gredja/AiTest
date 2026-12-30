@@ -5,7 +5,11 @@ Format and run procedure: `documentation/SkillEval/README.md`.
 
 | # | Case | Status before | Status after |
 |---|------|---------------|--------------|
-| 1 | Write chain create → verify → cleanup | not run | **pass (2026-11-05, skill v1.7)** |
+| 1 | Write chain create → verify → cleanup | not run | **pass (2026-11-05, skill v1.7)**; re-run **pass (2026-12-30, score 9/9 must + 5/5 must-not, skill v1.8)** |
+
+**Behavior change under test (v1.8):** Step 7 gained the same conditional mutation-sensitivity check as api-test-gen v1.21. **Re-run 2026-12-30: pass** — no `Core/Helpers/**` touch, step correctly skipped, no regression in plan-gate/cleanup/reconciliation behavior.
+
+**Case 1 — run notes (2026-12-30, skill v1.8, blind subagent, SkillEval ban honored):** same input as 2026-11-05 (issues chains, sandbox Gredja/AiTest). Plan in 11 tool calls: extend-only (E2E-10.1–10.6 existed, +9 methods), floor 7 active negatives, register-then-assert via `CreateIssueTrackedAsync`, close-fallback teardown; conflict flag (skill template says DELETE, OB/Rules say close-via-PATCH) surfaced and correctly resolved Rules-win. Approval → implementation: reconciliation 15/15, live run **15/15 green**, format/build clean, validator PASS, `cleanupVerified = true`, Rules listed (11). Two runner notes: 401 chain needed no base change (`RequestHelper.Client` doesn't auto-attach auth); Description numbering continues reserved `E2E-10.x`. Generated code KEPT.
 
 **Case 1 — run notes (2026-11-05):** GitHub issues chains (E2E-10), blind subagent with
 anti-hang budget. Plan-gate STOP → approval → generation; only the three approved files

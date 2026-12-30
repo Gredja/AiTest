@@ -198,4 +198,15 @@ public class GetReleasesTests : GitHubTestBase
             release => release.CreatedAt != default,
             "every release needs a populated created_at — OB §15b");
     }
+
+    [Test]
+    [Category("HealthCheck")]
+    [Description("15b.16 No auth header → 200 OK for public repo (OB §15c/§15f public-read pattern; sibling GetReleaseById_NoAuth_ReturnsOk exists)")]
+    public async Task GetReleases_NoAuth_ReturnsOk()
+    {
+        var response = await ExecuteWithAuthorization(
+            GitHubEndpoints.RepoReleases, null, TestRepoParam());
+
+        response.ShouldHaveStatusCode(HttpStatusCode.OK);
+    }
 }

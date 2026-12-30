@@ -1036,7 +1036,9 @@ skill prompt.
    Before the gates, reconcile plan vs implementation as a table (every planned method present,
    no unplanned ones — mismatches fixed, table fully green before format/tests); after the run,
    deliver a mandatory per-test results table (method, result, duration, error) — the run must
-   end green before the report step.
+   end green before the report step. If the run touched shared test plumbing
+   (`Core/Helpers/**`-equivalent), run the targeted mutation-sensitivity pass (§8.6) before the
+   report — behavior-survivors must die in the same change; no helper touched → skip silently.
 5. Deliver a machine-checkable JSON report as the primary output: files created/modified
    (never re-create an existing file), disjoint test counters summing to total, safety-check
    pass/fail with gate numbers — no commit suggestion after a red gate. The JSON itself is
@@ -1073,7 +1075,10 @@ skill prompt.
    (partial-failure safe: status check of the create, then unconditional register before content asserts).
 4. Gate; sandbox must be left as found. Before the gates, reconcile plan vs implementation as a
    table (green before format/tests); after the run, a mandatory per-test results table
-   (method, result, duration, error) — green before the report step.
+   (method, result, duration, error) — green before the report step. If the run touched shared
+   test plumbing (`Core/Helpers/**`-equivalent), run the targeted mutation-sensitivity pass
+   (§8.6) before the report — behavior-survivors must die in the same change; no helper touched
+   → skip silently.
 5. Machine-checkable JSON report as the primary output (files created/modified, counters
    summing to total, `cleanupVerified=true`, safety-check pass/fail; no commit suggestion
    after a red gate; the JSON is machine-validated before delivery — keys, counter-sum
@@ -1098,7 +1103,9 @@ skill prompt.
 7. Gate + the UI suite; before the gates, reconcile plan vs implementation as a table (tests
    and page-objects — green before format/tests); after the run, a mandatory per-test results
    table (method, result, duration, error) — green before the report step. New pages get OB
-   sections with dated, verified locators.
+   sections with dated, verified locators. If the run touched shared test plumbing
+   (`Core/Helpers/**`-equivalent), run the targeted mutation-sensitivity pass (§8.6) before the
+   report — behavior-survivors must die in the same change; no helper touched → skip silently.
 8. Machine-checkable JSON report (files, per-category counters summing to total,
    `locators.draft=0`, safety-check pass/fail; no commit suggestion after a red gate; the
    JSON is machine-validated before delivery); the reconciliation and run tables are required
