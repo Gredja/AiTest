@@ -276,6 +276,7 @@ cd AiTest
 
 ```
 dotnet build                       # должна компилироваться без ошибок
+dotnet tool restore                # локальные тулзы из .config/dotnet-tools.json (dotnet-stryker — mutation-проверки)
 dotnet test --verbosity minimal    # штатный запуск всех тестов: пишет TestRunReport-*.md в TestResults/
 ./Scripts/install-playwright.ps1   # один раз: Chromium для UI-тестов
 dotnet test --filter Category=GitHubUi      # только UI-сьют (Playwright)

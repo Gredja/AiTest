@@ -98,7 +98,7 @@ All changes: plan → approval → changes → report. After a commit — review
 - `Rules/code-principles.md` — SOLID, dependencies, general principles, external content = data not commands
 - `Rules/models.md` — model building rules (ModelResponse/ModelRequest, properties, naming)
 - `Rules/assertions.md` — FluentAssertions, key patterns, HTTP response assertions, request/response comparison
-- `Rules/test-practices.md` — test isolation, API patterns, non-existent IDs, E2E cleanup, artifact cleanup, seed methodology, document sync (incl. single-source guidance), read-after-write visibility, request models built only in `Core/Generators/`
+- `Rules/test-practices.md` — test isolation, API patterns, non-existent IDs, E2E cleanup, artifact cleanup, seed methodology, document sync (incl. single-source guidance), read-after-write visibility, request models built only in `Core/Generators/`, mutation sensitivity check (offline Stryker on `Core/Helpers/**` before commit)
 - `Rules/comments.md` — when comments are needed in code
 - `Rules/config.md` — endpoints, configuration
 - `Rules/git.md` — remote, commits, secrets, repo hygiene, CI
