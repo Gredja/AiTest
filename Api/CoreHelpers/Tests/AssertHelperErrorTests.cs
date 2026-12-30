@@ -51,4 +51,56 @@ public class AssertHelperErrorTests
 
         act.Should().Throw<AssertionException>();
     }
+
+    [Test]
+    [Category("Negative")]
+    public void ShouldHaveError_NullContent_Throws()
+    {
+        var response = new RestResponse
+        {
+            StatusCode = HttpStatusCode.NotFound,
+            Content = null
+        };
+
+        var act = () => response.ShouldHaveError(HttpStatusCode.NotFound, "Not Found");
+
+        act.Should().Throw<AssertionException>();
+    }
+
+    [Test]
+    [Category("Negative")]
+    public void ShouldHaveError_JsonNullBody_ThrowsInvalidOperation()
+    {
+        var response = new RestResponse
+        {
+            StatusCode = HttpStatusCode.NotFound,
+            Content = "null"
+        };
+
+        var act = () => response.ShouldHaveError(HttpStatusCode.NotFound, "Not Found");
+
+        act.Should().Throw<InvalidOperationException>();
+    }
+
+    [Test]
+    [Category("Regression")]
+    public void ShouldHaveStatusCode_OneOfMatch_DoesNotThrow()
+    {
+        var response = new RestResponse { StatusCode = HttpStatusCode.NotFound };
+
+        var act = () => response.ShouldHaveStatusCode(HttpStatusCode.NotFound, HttpStatusCode.Gone);
+
+        act.Should().NotThrow();
+    }
+
+    [Test]
+    [Category("Negative")]
+    public void ShouldHaveStatusCode_OneOfNoMatch_Throws()
+    {
+        var response = new RestResponse { StatusCode = HttpStatusCode.InternalServerError };
+
+        var act = () => response.ShouldHaveStatusCode(HttpStatusCode.NotFound, HttpStatusCode.Gone);
+
+        act.Should().Throw<AssertionException>();
+    }
 }

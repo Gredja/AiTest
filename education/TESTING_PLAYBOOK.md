@@ -484,6 +484,14 @@ The UI rarely exposes the created id. Cleanup composition:
 4. Resist exhaustive matrices; a stated risk-based rationale beats a coverage percentage.
 5. Track a **gate baseline** and known flakes; growth targets are decided with the human
    (e.g. "+40 API, +30 UI over 4 batches"), not invented unilaterally.
+6. **Mutation sensitivity (offline helpers):** green tests can sleep — when shared test
+   plumbing (assertion/waiting helpers) changes, run a targeted mutation pass over the
+   touched files against the offline unit suite (pinned local tool, test-filtered). Every
+   survived mutant that changes *behavior* must be killed by a test in the same change;
+   survived mutants that only empty diagnostic strings are accepted noise. NoCoverage on an
+   executable helper line = missing test. Never mutate live-API suites (rate-limit and
+   runtime cost) and never make the score a required CI gate — it is a pre-commit practice
+   for helper changes.
 
 ---
 

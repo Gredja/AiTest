@@ -142,6 +142,16 @@ Priority: `1` = must have, `2` = nice to have
 
 **Don't duplicate attribute checks:** `ShouldHaveValidFields()` covers `[RequiredField]`, `[PositiveId]`, `[ValueRange]`. Per-field assertions only for things attributes CAN'T cover: unique IDs, boundary values, idempotency, cross-field invariants, category counts.
 
+## Mutation sensitivity check (hard rule, user 2026-12-28)
+
+- **Trigger:** a change touches `Core/Helpers/**` (assertion helpers, waiting, params — the shared test plumbing) or adds/strengthens offline helper tests. Before the commit, run a targeted Stryker pass on the touched helper file(s):
+  - `dotnet tool restore` (manifest `.config/dotnet-tools.json`, `dotnet-stryker` pinned — never a floating global install);
+  - run from the test project directory:
+    `dotnet tool run dotnet-stryker -- -p Core.csproj -m "**/<HelperFile>.cs" --test-case-filter "Category=Core" -r Markdown -O <temp-dir>`
+- **Verdict rules:** every SURVIVED mutant that changes BEHAVIOR (logic, condition, LINQ method, removed assert) must be killed by a new/extended offline test in the same change; a `NoCoverage` status on an executable helper line = missing test — add one. Survived mutants in diagnostic text only (because-messages, Inconclusive wording) are recorded, not chased.
+- **Scope:** the offline `Category=Core` suite ONLY (milliseconds, no network). Live API/E2E suites are never mutated — rate-limit and runtime cost (the 2026-10-27 "no metric in the pipeline" decision stands for production suites; this rule covers the offline suite as a pre-commit practice, not a CI gate).
+- Stryker reports live in `%TEMP%` — never inside the repo tree.
+
 ## Guarantee Data
 
 When a GET endpoint may return an empty list, don't silently skip the test. Guarantee data exists via `[OneTimeSetUp]`.

@@ -20,6 +20,8 @@ Gredja/
 ├── .gitignore
 ├── .graphifyignore
 ├── .infisical.yaml                # Infisical project link (project id — non-secret; consumed by Scripts/sync-secrets.ps1)
+├── .config/
+│   └── dotnet-tools.json          # local dotnet tool manifest — dotnet-stryker pinned (mutation sensitivity checks, Rules/test-practices.md)
 ├── .github/
 │   └── workflows/              # CI: pr-checks.yml (required PR-gate) + nightly-tests.yml (cron, main only)
 ├── .auth/                       # not tracked — Playwright storageState

@@ -69,6 +69,27 @@ dotnet format analyzers --verify-no-changes        # exit != 0 → analyzer viol
 - A curated-set gap (a rule class the set should cover but does not) is itself a finding
   (suggestion to add `dotnet_diagnostic.<id>` to `.editorconfig` — Stage 2, with approval).
 
+### Step 2c: Mutation sensitivity pass (main agent) — runs with Steps 1–2
+
+`Rules/test-practices.md` → "Mutation sensitivity check" made executable (hard rule,
+user 2026-12-28). Offline only — never the live suites:
+
+```powershell
+dotnet tool restore   # pinned dotnet-stryker from .config/dotnet-tools.json
+Set-Location Api
+dotnet tool run dotnet-stryker -- -p Core.csproj -m "**/Helpers/**/*.cs" `
+  --test-case-filter "Category=Core" -r Markdown -O "$env:TEMP\gredja-audit-stryker"
+```
+
+- Every **Survived** mutant that changes BEHAVIOR (logic, condition, LINQ method, removed
+  assert) and every **NoCoverage** on an executable helper line becomes a normal plan row:
+  `Rule` = `test-practices.md → Mutation sensitivity check`, remediation = "add/extend the
+  offline `Category=Core` test that kills this mutant".
+- Survived mutants in diagnostic text only (because-messages, Inconclusive wording) —
+  recorded in the report as accepted noise, NOT plan rows.
+- Tool/report problems (manifest missing, run fails) are reported as one line — the audit
+  continues; never install a floating global tool to work around it.
+
 ### Step 3: Audit by category (main agent + parallel `general` subagents)
 
 Group findings by category; each subagent reads its own `Rules/*.md` files IN FULL first
