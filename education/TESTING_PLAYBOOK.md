@@ -47,6 +47,12 @@
   7 days are purged by age-based cleanup, and every new artifact output directory is registered
   in that sweep in the same commit that introduces it (unbounded growth is not allowed); after
   structural changes sync documentation and any tracked backup copies in the same change.
+- **Debug as a process, never a blind fix:** hand the error + the relevant code → ask for the
+  candidate causes → add logs where the cause would show → after the fix ask "explain in plain
+  words why it broke" and keep the explanation with the change; a gate beats a patch (verify the
+  fix with the suite, not with the agent's confidence). On bug fixes prefer red-first: write the
+  failing test that reproduces the bug, watch it fail, then fix — the test proves the fix and
+  guards the regression, which line coverage alone never shows.
 
 ---
 
