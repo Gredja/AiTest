@@ -3,6 +3,7 @@ using Core.Generators.GitHub;
 using Core.Helpers;
 using Core.Models.GitHub;
 using System.Net;
+using RestSharp;
 using FluentAssertions;
 using static Core.Helpers.GitHub.GitHubParamHelper;
 using static Core.Helpers.TestDataConstants;
@@ -165,6 +166,153 @@ public class IssuesTests : GitHubE2ETestBase
         readBack.Data!.Title.Should().Be(SpecialCharsTitle);
         readBack.Data.Body.Should().Be(SpecialCharsBody);
         readBack.Data.State.Should().Be(GitHubEndpoints.StateOpen);
+    }
+
+    [Test]
+    [Category("Smoke")]
+    [Description("E2E-10.7 Title-only create (optionals omitted) → 201, state=\"open\", id>0 → close in teardown")]
+    public async Task Issues_CreateTitleOnly_ReturnsCreatedOpen()
+    {
+        var created = await CreateIssueTrackedAsync(
+            IssueGenerator.CreateRandom("E2E title-only"), _createdIssueNumbers);
+
+        created.ShouldHaveValidFields();
+        created.State.Should().Be(GitHubEndpoints.StateOpen);
+    }
+
+    [Test]
+    [Category("Negative")]
+    [Description("E2E-10.8 POST without Authorization → 401, message \"Requires authentication\" (OB §17)")]
+    public async Task Issues_CreateWithoutAuth_Returns401()
+    {
+        var request = new RestRequest(GitHubEndpoints.RepoIssues, Method.Post)
+        {
+            RequestFormat = DataFormat.Json
+        };
+        request.AddJsonBody(IssueGenerator.CreateRandom("E2E no-auth"));
+        AddParams(request, TestRepoParam());
+
+        var response = await Client.ExecuteAsync(request);
+
+        response.ShouldHaveError(HttpStatusCode.Unauthorized, GitHubErrors.RequiresAuthentication);
+    }
+
+    [Test]
+    [Category("Negative")]
+    [Description("E2E-10.9 POST without title → 422, message names the offending field (OB §17)")]
+    public async Task Issues_MissingTitle_Returns422()
+    {
+        var body = new Dictionary<string, object> { [JsonFields.Body] = "Body without title" };
+
+        var response = await Post<Dictionary<string, object>, IssueModelResponse>(
+            GitHubEndpoints.RepoIssues, body, TestRepoParam());
+
+        response.ShouldHaveError(HttpStatusCode.UnprocessableEntity, GitHubErrors.MissingTitle);
+    }
+
+    [Test]
+    [Category("Negative")]
+    [Description("E2E-10.10 POST labels:null → 422 \"nil is not an array\" (OB §17)")]
+    public async Task Issues_CreateLabelsNull_Returns422()
+    {
+        var body = new Dictionary<string, object?>
+        {
+            [JsonFields.Title] = ProbeTitle,
+            [JsonFields.Labels] = null
+        };
+
+        var response = await Post<Dictionary<string, object?>, IssueModelResponse>(
+            GitHubEndpoints.RepoIssues, body, TestRepoParam());
+
+        response.ShouldHaveError(HttpStatusCode.UnprocessableEntity, GitHubErrors.LabelsNull);
+    }
+
+    [Test]
+    [Category("Negative")]
+    [Description("E2E-10.11 POST to non-existent repo → 404 \"Not Found\" (OB §17)")]
+    public async Task Issues_CreateNonExistentRepo_Returns404()
+    {
+        var (owner, _) = ParseRepo();
+
+        var response = await Post<CreateIssueModelRequest, IssueModelResponse>(
+            GitHubEndpoints.RepoIssues, IssueGenerator.CreateRandom("E2E missing-repo"),
+            RepoParam(owner, GitHubEndpoints.NonExistentRepoName));
+
+        response.ShouldHaveError(HttpStatusCode.NotFound, GitHubErrors.NotFound);
+    }
+
+    [Test]
+    [Category("Negative")]
+    [Description("E2E-10.12 PATCH dynamic non-existent issue number (maxId+Offset) → 404 (OB §19)")]
+    public async Task Issues_PatchNonExistentIssue_Returns404()
+    {
+        var issues = await Get<List<IssueModelResponse>>(
+            GitHubEndpoints.RepoIssues, [.. TestRepoParam(), .. StateParam(GitHubEndpoints.StateAll)]);
+        issues.ShouldHaveStatusCode(HttpStatusCode.OK);
+
+        var latestNumber = issues.Data!.Count > 0
+            ? issues.Data.Max(issue => issue.Number)
+            : GitHubEndpoints.NonExistentStaticId;
+        var nonExistentNumber = latestNumber + GitHubEndpoints.NonExistentIdOffset;
+
+        var response = await Patch<UpdateIssueModelRequest, IssueModelResponse>(
+            GitHubEndpoints.RepoIssueById, IssueGenerator.Close(), IssueParams(nonExistentNumber));
+
+        response.ShouldHaveStatusCode(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    [Category("Negative")]
+    [Description("E2E-10.13 PATCH title:null → 422, optional fields must be omitted (OB §19)")]
+    public async Task Issues_PatchNullTitle_Returns422()
+    {
+        var created = await CreateIssueTrackedAsync(
+            IssueGenerator.CreateRandom("E2E null-title patch"), _createdIssueNumbers);
+
+        var body = new Dictionary<string, object?> { [JsonFields.Title] = null };
+
+        var response = await Patch<Dictionary<string, object?>, IssueModelResponse>(
+            GitHubEndpoints.RepoIssueById, body, IssueParams(created.Number));
+
+        response.ShouldHaveStatusCode(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Test]
+    [Category("Regression")]
+    [Description("E2E-10.14 PATCH state=\"bogus\" → 200, state unchanged (OB §19)")]
+    public async Task Issues_PatchUnrecognizedState_ValueIgnored()
+    {
+        var created = await CreateIssueTrackedAsync(
+            IssueGenerator.CreateRandom("E2E bogus-state"), _createdIssueNumbers);
+
+        var patched = await PatchIssueStateAsync(created.Number, GitHubEndpoints.StateInvalid);
+        patched.State.Should().Be(GitHubEndpoints.StateOpen,
+            "an unrecognized state value must be silently ignored (OB §19)");
+
+        await AssertIssueStateAsync(created.Number, GitHubEndpoints.StateOpen,
+            "the ignored state value must leave the persisted issue open (OB §19)");
+    }
+
+    [Test]
+    [Category("Regression")]
+    [Description("E2E-10.15 Three concurrent creates → all 201 with unique numbers → close all in teardown")]
+    public async Task Issues_ConcurrentCreates_ReturnUniqueNumbers()
+    {
+        var responses = await Task.WhenAll(
+            Post<CreateIssueModelRequest, IssueModelResponse>(
+                GitHubEndpoints.RepoIssues, IssueGenerator.CreateRandom("E2E concurrent alpha"), TestRepoParam()),
+            Post<CreateIssueModelRequest, IssueModelResponse>(
+                GitHubEndpoints.RepoIssues, IssueGenerator.CreateRandom("E2E concurrent beta"), TestRepoParam()),
+            Post<CreateIssueModelRequest, IssueModelResponse>(
+                GitHubEndpoints.RepoIssues, IssueGenerator.CreateRandom("E2E concurrent gamma"), TestRepoParam()));
+
+        foreach (var response in responses)
+        {
+            response.ShouldHaveStatusCode(HttpStatusCode.Created);
+            _createdIssueNumbers.Add(response.Data!.Number);
+        }
+
+        responses.Select(response => response.Data!.Number).Should().OnlyHaveUniqueItems();
     }
 
     [OneTimeTearDown]

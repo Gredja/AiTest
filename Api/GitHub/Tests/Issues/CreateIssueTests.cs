@@ -4,6 +4,8 @@ using Core.Config;
 using Core.Helpers;
 using Core.Helpers.GitHub;
 using System.Net;
+using System.Text.Json;
+using RestSharp;
 using FluentAssertions;
 using static Core.Helpers.GitHub.GitHubParamHelper;
 using static Core.Helpers.TestDataConstants;
@@ -17,6 +19,7 @@ public class CreateIssueTests : GitHubTestBase
 {
     private readonly List<int> _createdIssueNumbers = [];
     private const int LongTitleLength = 65536;
+    private const string PlainContentType = "text/plain";
     private static readonly List<string> _testIssueLabels = [BugLabel, UrgentLabel];
     private static readonly string _markdownBody = "# Heading\n\n**bold** and <b>html</b> [link](https://example.com)";
 
@@ -170,6 +173,29 @@ public class CreateIssueTests : GitHubTestBase
         created.ShouldHaveStatusCode(HttpStatusCode.Created);
         _createdIssueNumbers.Add(created.Data!.Number);
         created.Data.Should().NotBeNull();
+    }
+
+    [Test]
+    [Category("Smoke")]
+    [Description("17.21 POST with text/plain Content-Type and valid body still returns 201 (OB Headers: Content-Type not validated on POST /issues)")]
+    public async Task CreateIssue_WrongContentType_ReturnsCreated()
+    {
+        var requestBody = IssueGenerator.CreateRandom("Content type override probe", "Body");
+        var request = new RestRequest(GitHubEndpoints.RepoIssues, Method.Post)
+        {
+            RequestFormat = DataFormat.Json
+        };
+        request.AddHeader(AuthorizationHeader, $"Bearer {GitHubAuthToken}");
+        request.AddStringBody(
+            JsonSerializer.Serialize(requestBody, new JsonSerializerOptions(JsonSerializerDefaults.Web)),
+            PlainContentType);
+        AddParams(request, TestRepoParam());
+
+        var response = await Client.ExecuteAsync<IssueModelResponse>(request);
+
+        response.ShouldHaveStatusCode(HttpStatusCode.Created);
+        _createdIssueNumbers.Add(response.Data!.Number);
+        response.Data.Should().NotBeNull();
     }
 
     [OneTimeTearDown]

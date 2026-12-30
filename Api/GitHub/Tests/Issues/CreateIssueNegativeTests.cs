@@ -114,4 +114,17 @@ public class CreateIssueNegativeTests : GitHubTestBase
 
         response.ShouldHaveError(HttpStatusCode.NotFound, GitHubErrors.NotFound);
     }
+
+    [Test]
+    [Category("Negative")]
+    [Description("17.20 POST with empty title returns 422 (invalid value; message probe-verified in Step 5)")]
+    public async Task CreateIssue_EmptyTitle_ReturnsUnprocessableEntity()
+    {
+        var body = new Dictionary<string, object> { [JsonFields.Title] = string.Empty };
+
+        var response = await Post<Dictionary<string, object>, IssueModelResponse>(
+            GitHubEndpoints.RepoIssues, body, TestRepoParam());
+
+        response.ShouldHaveError(HttpStatusCode.UnprocessableEntity, GitHubErrors.ValidationFailed);
+    }
 }
