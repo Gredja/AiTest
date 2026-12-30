@@ -250,6 +250,7 @@ Then:
 1. `dotnet format --verify-no-changes`
 2. `dotnet test --filter "Category=GitHubUi&FullyQualifiedName~{{area_name}}{{flow_name}}"` — new tests pass
 3. Hygiene: `git status` — no `.auth/`, no `Ui/bin|obj`, no screenshots staged
+4. **Mutation sensitivity (conditional):** if this run created or modified any file under `Core/Helpers/**` — run the targeted pass from `Rules/test-practices.md` → "Mutation sensitivity check" (`dotnet tool restore`; from `Api/`: `dotnet tool run dotnet-stryker -- -p Core.csproj -m "**/<HelperFile>.cs" --test-case-filter "Category=Core" -r Markdown -O <temp-dir>`) and kill every survived behavior-mutant with a test from this run before proceeding. No `Core/Helpers/**` change → skip silently (no line in the report).
 
 **Test run report (mandatory, after the run):** build a per-test table from the run results:
 
@@ -304,3 +305,4 @@ Return the JSON contract from "Output Format Instruction" (`files` / `tests` / `
 | 1.5 | 2026-11-12 | Troubleshooting: storageState refresh rows corrected — `LoginSignInTests` is `[Ignore]`d (device-verification wall), fix now points at the human-assisted runbook in `Rules/ui-testing.md` → Auth | MiMo |
 | 1.6 | 2026-11-16 | Troubleshooting: credential source row synced with the `.env` removal — credentials come from environment variables (pulled from Infisical via `Scripts/sync-secrets.ps1`) | MiMo |
 | 1.7 | 2026-11-23 | Live-snapshot command ported to the C# tool — `node Scripts/locator-dump.mjs` → `dotnet run --project Scripts/Tools -- locator-dump` (node prerequisite dropped; CLI contract and output unchanged, parity-verified) | MiMo |
+| 1.8 | 2026-12-30 | Step 6: conditional mutation sensitivity check when the run touches `Core/Helpers/**` (Rules/test-practices.md → "Mutation sensitivity check"; hard rule 2026-12-28) | MiMo |
