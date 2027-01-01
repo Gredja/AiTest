@@ -31,5 +31,9 @@
     "ParentUsername": "parent",
     "PrivacyOfficerUsername": "privacyofficer",
     "Password": "moodle26"
+  },
+  "Wikimedia": {
+    "WikipediaBaseUrl": "https://test.wikipedia.org",
+    "WikidataBaseUrl": "https://test.wikidata.org"
   }
 }

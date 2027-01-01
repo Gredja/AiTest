@@ -310,10 +310,12 @@ Gredja/
 │   │   ├── JsonPlaceholderEndpoints.cs
 │   │   ├── GitHubEndpoints.cs
 │   │   ├── GitHubErrors.cs
+│   │   ├── WikimediaEndpoints.cs   # test.wikipedia/test.wikidata: actions, модульные параметры, строки данных
+│   │   ├── WikimediaUiEndpoints.cs # browser-маршруты обоих test-инстансов
 │   │   └── TestConfig.cs         # читает testsettings.json (+ env fallback)
 │   ├── Generators/                # DataGenerator (RandomString/RandomTitle/RandomBody) + подпапки GitHub/, JsonPlaceholder/ — фабрики request-моделей (единственное место new *ModelRequest)
 │   ├── Helpers/                  # Тестовая инфраструктура (всегда здесь, даже для E2E)
-│   │   ├── Http/                 # RequestHelper (Get/Post/Put/Patch/Delete) + JsonPlaceholder/GitHubRequestHelper
+│   │   ├── Http/                 # RequestHelper (Get/Post/Put/Patch/Delete) + JsonPlaceholder/GitHub/Wikimedia*RequestHelper (Wikimedia: PostForm + 429-backoff + темп 2с)
 │   │   ├── Params/               # Общие IdParam/UrlSegment/Query
 │   │   ├── Assertions/           # ShouldHaveStatusCode и др.
 │   │   ├── Data/                 # TestDataConstants: общие длины/значения тестовых данных
@@ -324,15 +326,17 @@ Gredja/
 │   └── Models/                   # Модели данных (Response/Request)
 │       ├── JsonPlaceholder/      # Модели JSONPlaceholder
 │       ├── GitHub/               # Модели GitHub API
+│       ├── Wikimedia/            # Модели Wikimedia (Responses/ + JsonFields + опорные модели, опенсевер-converter)
 │       └── Generic/              # Общие модели
 ├── Api/
 │   ├── CoreHelpers/Tests/        # Юнит-тесты AssertHelper (офлайн, категория Core)
 │   ├── JsonPlaceholder/          # JP: Helpers/ (TestData, ParamHelper, CleanupHelper — warning-only delete) + Tests/ (Albums/, Comments/, Photos/, Posts/, Todos/, Users/)
 │   │   └── Tests/                # (см. FILE_STRUCTURE.md — Albums/, Comments/, Photos/, Posts/, Todos/, Users/)
 │   ├── GitHub/Helpers/             # ReleaseTestBase + GitBlobTestBase (узкие базы фикстур, наследуют GitHubTestBase)
-│   └── GitHub/Tests/               # Тесты GitHub API (Auth/, Issues/, Repos/ и др.)
+│   ├── GitHub/Tests/               # Тесты GitHub API (Auth/, Issues/, Repos/ и др.)
+│   └── Wikimedia/                  # Тесты test.wikipedia + test.wikidata: Helpers/ (ParamHelper, TestData) + Tests/ (Wikipedia/ — 24 фикстуры, Wikidata/ — 7 фикстур; 202 API-теста, категория Wikipedia/Wikidata)
 ├── E2E/                          # E2E тесты (цепочки связей)
-├── Ui/                           # UI-тесты (Playwright + Chromium, storageState); Ui/Moodledemo/ — Moodle demo (мультиязычность, anonymous, категория MoodleDemo)
+├── Ui/                           # UI-тесты (Playwright + Chromium, storageState); Ui/Moodledemo/ — Moodle demo (мультиязычность, anonymous, категория MoodleDemo); Ui/Wikimedia/ — anonymous UI-smoke test-инстансов Wikimedia (категории WikipediaUi/WikidataUi)
 ├── AllureAdapter/                  # Allure-адаптер
 ├── Scripts/                      # Скрипты (Tools/ — C#-консольный проект `dotnet run --project Scripts/Tools`: validate-skill (структурный линтер скиллов), locator-dump (one-shot CDP-дамп локаторов), slack-inbox (поллер Slack-канала → инъекция human-сообщений в живую сессию через `mimo serve`, sessionID опционален — без него сам выбирает свежую основную сессию; авто-подтверждение доставки в канал при `autoAck`); start-slack-inbox.ps1 — идемпотентный запуск всего пайплайна (secrets → serve → поллер), автозапуск — задача «Gredja Slack Inbox», её регистрация на новой машине описана в §3.2; без node/python. Остальное: allure-report, test-coverage, install-playwright, moodledemo-discover-langs, normalize-eol, validate-skill-report (валидатор JSON-контракта gen-скиллов), slack-notify-run (GitHub Actions → Slack), mcp-slack/ — конфиг локального Slack MCP-сервера)
 ├── Rules/                        # Правила кодирования
@@ -347,6 +351,7 @@ Gredja/
 │   ├── GitHubUiObservableBehaviour.md # Наблюдаемое поведение GitHub UI (Web)
 │   ├── JsonPlaceholderObservableBehaviour.md # Наблюдаемое поведение JP API
 │   ├── MoodleObservableBehaviour.md # Наблюдаемое поведение Moodle demo (локали, verified 2026-10-19, свип 2026-10-21, L2 2026-10-22, L2-deep+L3 2026-10-23)
+│   ├── WikimediaObservableBehaviour.md # Наблюдаемое поведение test.wikipedia + test.wikidata (§1–26 API + UI-1..UI-5, verified 2026-12-31)
 │   ├── JsonPlaceholderTestPlan.md # План тестирования JP API
 │   ├── ObservableBehaviourTemplate.md # Шаблон для новых сервисов
 │   └── README.md                 # Заглушка → ссылка на корневой README.md
@@ -357,9 +362,10 @@ Gredja/
     └── plans/                   # Активные планы работ (удаляются после реализации)
 ```
 
-**Проект тестирует два REST API:**
+**Проект тестирует три REST API:**
 - **JSONPlaceholder** — фейковый REST API (посты, комментарии, пользователи)
 - **GitHub API** — реальный GitHub (репозитории, Issues, PR, Branches)
+- **Wikimedia test-инстансы** — test.wikipedia.org + test.wikidata.org (MediaWiki/Wikibase Action API, 202 API-теста; позитивные write заблокированы hcaptcha/WebAuthn — задокументировано в OB, тесты покрывают чтение + негативы)
 
 ---
 

@@ -33,6 +33,7 @@ public static class TestConfig
     private static JsonElement GitHub => GetRequiredSection("GitHub");
     private static JsonElement Ui => GetRequiredSection("Ui");
     private static JsonElement MoodleDemo => GetRequiredSection("MoodleDemo");
+    private static JsonElement Wikimedia => GetRequiredSection("Wikimedia");
 
     public static int MaxResponseTimeMs => GetRequiredInt("MaxResponseTimeMs");
 
@@ -75,6 +76,9 @@ public static class TestConfig
     public static string MoodleDemoParentUsername => GetRequiredString(MoodleDemo, "ParentUsername");
     public static string MoodleDemoPrivacyOfficerUsername => GetRequiredString(MoodleDemo, "PrivacyOfficerUsername");
     public static string MoodleDemoPassword => GetRequiredString(MoodleDemo, "Password");
+
+    public static string WikipediaBaseUrl => GetRequiredString(Wikimedia, "WikipediaBaseUrl");
+    public static string WikidataBaseUrl => GetRequiredString(Wikimedia, "WikidataBaseUrl");
 
     private static JsonElement GetRequiredSection(string name) =>
         Root.RootElement.TryGetProperty(name, out var section)

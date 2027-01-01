@@ -17,13 +17,19 @@ public class RequestHelper
 
     private static readonly RestClient _jsonPlaceholderClient = CreateClient(JsonPlaceholderEndpoints.BaseUrl);
     private static readonly RestClient _gitHubClient = CreateClient(GitHubEndpoints.BaseUrl);
+    private static readonly RestClient _wikipediaClient = CreateClient(WikimediaEndpoints.WikipediaBaseUrl);
+    private static readonly RestClient _wikidataClient = CreateClient(WikimediaEndpoints.WikidataBaseUrl);
     private static readonly Lazy<string?> _gitHubToken = new(() => GitHubEndpoints.Token);
 
-    protected RestClient Client { get; private set; } = _jsonPlaceholderClient;
+    protected RestClient Client { get; set; } = _jsonPlaceholderClient;
 
     protected void UseJsonPlaceholder() => Client = _jsonPlaceholderClient;
 
     protected void UseGitHub() => Client = _gitHubClient;
+
+    protected void UseWikipedia() => Client = _wikipediaClient;
+
+    protected void UseWikidata() => Client = _wikidataClient;
 
     public async Task<RestResponse<T>> Get<T>(
         string endpoint,

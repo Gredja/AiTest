@@ -113,6 +113,8 @@ Core/
 │   ├── GitHubUiEndpoints.cs        # browser routes for Ui.TestRepo (UI page-objects)
 │   ├── JsonPlaceholderEndpoints.cs
 │   ├── MoodledemoEndpoints.cs
+│   ├── WikimediaEndpoints.cs        # test instances API: actions, module params, data rows
+│   ├── WikimediaUiEndpoints.cs      # browser routes for test.wikipedia/test.wikidata
 │   └── TestConfig.cs
 ├── Generators/
 │   ├── DataGenerator.cs            # RandomString/RandomIntExclusive + RandomTitle/RandomBody prefixes
@@ -139,6 +141,9 @@ Core/
 │   ├── Http/
 │   │   ├── GitHubRequestHelper.cs
 │   │   ├── JsonPlaceholderRequestHelper.cs
+│   │   ├── WikidataRequestHelper.cs # ctor: UseWikidata() client selection
+│   │   ├── WikimediaRequestHelper.cs # shared PostForm + 429 backoff (5→15→30→60s) + 2s test pacing
+│   │   ├── WikipediaRequestHelper.cs # ctor: UseWikipedia() client selection
 │   │   └── RequestHelper.cs
 │   ├── Params/
 │   │   ├── ParamHelper.cs         # shared IdParam + UrlSegment/Query primitives for param helpers
@@ -240,6 +245,12 @@ Core/
 │   │   ├── PullRequestBranch.cs
 │   │   ├── RateLimitResources.cs
 │   │   └── RateLimitSection.cs
+│   ├── Wikimedia/
+│   │   ├── Responses/               # 23 *ModelResponse envelopes (siteinfo, revisions, search, entities, opensearch, …)
+│   │   ├── OpensearchResponseConverter.cs # root-array [term,titles,descs,urls] → class converter
+│   │   ├── JsonFields.cs            # every MediaWiki/Wikibase wire name + API param name
+│   │   └── nested/supporting models # WikiPage, ApiError, WikiEntity, SiteinfoQuery, … (48 files, no suffix)
+
 ```
 
 ## Api/
@@ -368,6 +379,17 @@ Api/
 │       └── Users/
 │           ├── GetUserTests.cs
 │           └── GetUsersTests.cs
+├── Wikimedia/
+│   ├── Helpers/
+│   │   ├── Data/
+│   │   │   └── WikimediaTestData.cs # shared constants + data rows (titles, entities, search terms)
+│   │   └── WikimediaParamHelper.cs  # all request builders (actions, modules, params)
+│   └── Tests/
+│       ├── Wikidata/                # 7 fixtures: siteinfo, entity, search, searchentities, claims, statistics, write-negatives
+│       └── Wikipedia/               # 24 fixtures: siteinfo, revisions, search, userinfo, edit-negatives, pageinfo, allpages,
+│                                    # statistics, parse, users, opensearch, recentchanges, categorymembers, links, langlinks,
+│                                    # random, prefixsearch, allimages, usercontribs, extracts, logevents, generator,
+│                                    # param-validation, expansion-smoke
 └── TestReportSetup.cs            # [assembly: TestOutcome] + NUnit teardown → TestRunReport-*.md; duplicated per test assembly (SetUpFixture)
 ```
 
@@ -448,7 +470,7 @@ Ui/
 │           ├── Login/                # LoginSignInTests.cs, AuthStateUiTests.cs, LogoutSignOutTests.cs, AnonAccessUiTests.cs
 │           ├── Pulls/                # PullsUiTests.cs, PullFlowUiTests.cs
 │           └── Repository/           # RepositoryUiTests.cs, BranchesUiTests.cs
-└── Moodledemo/                   # Moodle demo multilingual site (site-scoped sibling of github/)
+├── Moodledemo/                   # Moodle demo multilingual site (site-scoped sibling of github/)
     ├── Pages/                      # HomePage.cs, LoginPage.cs (language-agnostic locators, L-LOC-1)
     ├── Fixtures/
     │   └── expected-langs.json      # code → { lang, dir, title } + loginLabels + navLabels + calendarPageCodes + titleScripts — the only source of localized strings
@@ -484,6 +506,16 @@ Rules/
 ├── test-practices.md
 ├── ui-testing.md
 └── workflow.md
+├── Wikimedia/                      # test.wikipedia + test.wikidata anonymous UI smoke
+│   ├── Pages/
+│   │   ├── WikipediaMainPage.cs    # locators bottom-of-file, dated live-dump proof (2026-12-31)
+│   │   └── WikidataMainPage.cs
+│   └── Tests/
+│       ├── Support/
+│       │   ├── WikimediaBrowser.cs # page-object wrapper
+│       │   └── WikimediaTestBase.cs # anonymous context, trace + failure artifacts (wikimedia-artifacts)
+│       ├── WikipediaMainPageUiTests.cs
+│       └── WikidataMainPageUiTests.cs
 ```
 
 ## Documentation/
@@ -508,6 +540,7 @@ documentation/
 ├── JsonPlaceholderObservableBehaviour.md
 ├── JsonPlaceholderTestPlan.md
 ├── MoodleObservableBehaviour.md
+├── WikimediaObservableBehaviour.md  # test.wikipedia + test.wikidata OB (§1–26 API + UI-1..UI-5)
 ├── ObservableBehaviourTemplate.md
 ├── Katas/
 │   ├── 00-test-plan.md
