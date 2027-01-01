@@ -6,7 +6,6 @@ using Microsoft.Playwright;
 
 namespace Gredja.Tools;
 
-// Reads and formats the accessibility tree (role + accessible name, static text, AX waits'// consume it) — the browser/CDP driver in LocatorDump calls into this
 internal static class LocatorDumpAxReader
 {
     internal static readonly HashSet<string> _interestingRoles =

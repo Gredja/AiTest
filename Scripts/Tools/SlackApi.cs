@@ -12,7 +12,6 @@ internal static class SlackApi
     // Repo-relative MCP config both tools locate by walking up from the output directory.
     internal const string ConfigRelativePath = "Scripts/mcp-slack/config.json";
 
-    // Slack API response envelope keys.
     internal const string Ok = "ok";
     internal const string Error = "error";
     internal const string Needed = "needed";
