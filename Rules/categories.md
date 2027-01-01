@@ -13,6 +13,10 @@ Add exactly one service category to the `[TestFixture]` class:
 | GitHub E2E | `[Category("GitHubE2E")]` |
 | GitHub UI (Playwright) | `[Category("GitHubUi")]` |
 | Moodle demo UI (Playwright/HTTP, `Ui/Moodledemo/`) | `[Category("MoodleDemo")]` |
+| Wikimedia API — test.wikipedia.org (`Api/Wikimedia/`) | `[Category("Wikipedia")]` |
+| Wikimedia API — test.wikidata.org (`Api/Wikimedia/`) | `[Category("Wikidata")]` |
+| Wikimedia UI (Playwright, `Ui/Wikimedia/`) | `[Category("WikipediaUi")]` / `[Category("WikidataUi")]` |
+| Wikimedia E2E chains | `[Category("WikimediaE2E")]` |
 | Core helpers unit tests (offline, `Api/CoreHelpers/`) | `[Category("Core")]` |
 
 ```csharp
