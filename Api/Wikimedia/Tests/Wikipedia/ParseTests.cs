@@ -45,7 +45,7 @@ public class ParseTests : WikipediaRequestHelper
 
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
         response.Data!.Parse.Title.Should().Be(ParseTitle);
-        response.Data.Parse.Pageid.Should().BePositive();
+        response.Data.Parse.PageId.Should().BePositive();
     }
 
     [Test]

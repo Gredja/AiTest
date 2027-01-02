@@ -12,7 +12,6 @@ public static class WikimediaEndpoints
 
     public const string ActionQuery = "query";
     public const string ActionEdit = "edit";
-    public const string ActionLogin = "login";
     public const string ActionCreateClaim = "wbcreateclaim";
     public const string ActionSetLabel = "wbsetlabel";
     public const string ActionGetEntities = "wbgetentities";
@@ -30,7 +29,6 @@ public static class WikimediaEndpoints
     public const string MetaSiteinfo = "siteinfo";
     public const string MetaUserinfo = "userinfo";
     public const string MetaTokens = "tokens";
-    public const string TokenTypeLogin = "login";
     public const string TokenTypeCsrf = "csrf";
 
     public const string PropRevisions = "revisions";
@@ -63,7 +61,6 @@ public static class WikimediaEndpoints
     public const string ListAllImages = "allimages";
     public const string ListUserContribs = "usercontribs";
     public const string ListLogEvents = "logevents";
-    public const string ListEmbeddedIn = "embeddedin";
 
     public const string SipropStatistics = "statistics";
     public const string MainNamespace = "0";

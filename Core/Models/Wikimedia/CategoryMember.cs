@@ -1,8 +1,7 @@
+using Core.Models.Generic;
+
 namespace Core.Models.Wikimedia;
 
-public class CategoryMember
+public class CategoryMember : PageSummaryModel
 {
-    public int Pageid { get; set; }
-    public int Ns { get; set; }
-    public string Title { get; set; }
 }

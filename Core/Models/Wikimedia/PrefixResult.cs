@@ -1,8 +1,7 @@
+using Core.Models.Generic;
+
 namespace Core.Models.Wikimedia;
 
-public class PrefixResult
+public class PrefixResult : PageSummaryModel
 {
-    public int Ns { get; set; }
-    public string Title { get; set; }
-    public int Pageid { get; set; }
 }

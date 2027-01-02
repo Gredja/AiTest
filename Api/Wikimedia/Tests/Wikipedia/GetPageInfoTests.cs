@@ -92,7 +92,7 @@ public class GetPageInfoTests : WikipediaRequestHelper
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
         var page = response.Data!.Query.Pages.Values.Single();
         page.Missing.Should().BeNull();
-        page.Pageid.Should().BePositive();
+        page.PageId.Should().BePositive();
         page.Title.Should().Be(title);
     }
 

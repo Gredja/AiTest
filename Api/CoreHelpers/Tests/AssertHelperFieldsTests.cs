@@ -111,6 +111,17 @@ public class AssertHelperFieldsTests
         act.Should().Throw<AssertionException>();
     }
 
+    [Test]
+    [Category("Negative")]
+    public void ShouldHaveValidContract_NonJsonSerializableEntity_Throws()
+    {
+        var entity = new NonSerializableEntity { Callback = () => { } };
+
+        var act = () => entity.ShouldHaveValidContract();
+
+        act.Should().Throw<AssertionException>();
+    }
+
     private sealed class Entity
     {
         [PositiveId]
@@ -121,5 +132,10 @@ public class AssertHelperFieldsTests
 
         [ValueRange(MinimumScore, MaximumScore)]
         public int Score { get; set; }
+    }
+
+    private sealed class NonSerializableEntity
+    {
+        public Action? Callback { get; set; }
     }
 }

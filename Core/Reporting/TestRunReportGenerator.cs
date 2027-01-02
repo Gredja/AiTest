@@ -110,8 +110,8 @@ public static class TestRunReportGenerator
         Dictionary<string, Queue<(string Fixture, string Category)>> categories) =>
         outcomes
             .Select(outcome => CreateRow(outcome, categories))
-            .OrderBy(row => row.Fixture)
-            .ThenBy(row => row.Test)
+            .OrderBy(row => row.Fixture, StringComparer.Ordinal)
+            .ThenBy(row => row.Test, StringComparer.Ordinal)
             .ToList();
 
     private static TestRunRow CreateRow(
@@ -171,10 +171,13 @@ public static class TestRunReportGenerator
 
     private static IEnumerable<string> BuildSummary(List<TestRunRow> rows)
     {
+        var countsByResult = rows
+            .GroupBy(row => row.Result)
+            .ToDictionary(group => group.Key, group => group.Count());
         var total = rows.Count;
-        var passed = rows.Count(row => row.Result == TestStatusNames.DisplayPassed);
-        var failed = rows.Count(row => row.Result == TestStatusNames.DisplayFailed);
-        var skipped = rows.Count(row => row.Result == TestStatusNames.DisplaySkipped);
+        var passed = countsByResult.GetValueOrDefault(TestStatusNames.DisplayPassed);
+        var failed = countsByResult.GetValueOrDefault(TestStatusNames.DisplayFailed);
+        var skipped = countsByResult.GetValueOrDefault(TestStatusNames.DisplaySkipped);
 
         yield return "## Summary";
         yield return string.Empty;
@@ -319,11 +322,7 @@ public static class TestRunReportGenerator
 
                 return;
             }
-            catch (IOException) when (attempt < MaxWriteAttempts)
-            {
-                Thread.Sleep(RetryDelayMilliseconds);
-            }
-            catch (UnauthorizedAccessException) when (attempt < MaxWriteAttempts)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && attempt < MaxWriteAttempts)
             {
                 Thread.Sleep(RetryDelayMilliseconds);
             }

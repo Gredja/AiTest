@@ -5,7 +5,6 @@ namespace Core.Helpers.GitHub;
 
 public static class GitHubParamHelper
 {
-    private const string AcceptHeader = "Accept";
     public static List<RequestDictionaryModel> RepoParam(string owner, string repo) =>
         [
             ParamHelper.UrlSegment(GitHubEndpoints.OwnerPlaceholder, owner),
@@ -44,7 +43,7 @@ public static class GitHubParamHelper
         [ParamHelper.Query(JsonFields.PerPage, perPage)];
 
     public static List<RequestDictionaryModel> MercyPreviewParam() =>
-        [ParamHelper.Header(AcceptHeader, GitHubEndpoints.MercyPreviewAccept)];
+        [ParamHelper.Header(GitHubHeaders.Accept, GitHubEndpoints.MercyPreviewAccept)];
 
     public static List<RequestDictionaryModel> GitRefParam(string refPath) =>
         [ParamHelper.UrlSegment(GitHubEndpoints.RefPlaceholder, refPath)];

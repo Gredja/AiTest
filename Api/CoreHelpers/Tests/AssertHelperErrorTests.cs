@@ -12,6 +12,22 @@ namespace Api.CoreHelpers;
 public class AssertHelperErrorTests
 {
     private const string NotFoundBody = "{\"" + JsonFields.Message + "\":\"Not Found\"}";
+    private const string EmptyMessageBody = "{\"" + JsonFields.Message + "\":\"\"}";
+
+    [Test]
+    [Category("Negative")]
+    public void ShouldHaveError_EmptyMessage_Throws()
+    {
+        var response = new RestResponse
+        {
+            StatusCode = HttpStatusCode.NotFound,
+            Content = EmptyMessageBody
+        };
+
+        var act = () => response.ShouldHaveError(HttpStatusCode.NotFound, string.Empty);
+
+        act.Should().Throw<AssertionException>();
+    }
 
     [Test]
     [Category("Regression")]

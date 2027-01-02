@@ -20,8 +20,8 @@ internal static class TestOutcomeWriter
             [TestOutcomeFields.Test] = outcome.Name,
             [TestOutcomeFields.Status] = outcome.Status,
             [TestOutcomeFields.DurationMs] = outcome.DurationMilliseconds,
-            [TestOutcomeFields.Message] = outcome.Message,
-            [TestOutcomeFields.Trace] = outcome.Trace
+            [TestOutcomeFields.Message] = CredentialRedactor.Redact(CredentialRedactor.RedactPii(outcome.Message)),
+            [TestOutcomeFields.Trace] = CredentialRedactor.Redact(CredentialRedactor.RedactPii(outcome.Trace))
         });
 
         // One shared writer under the lock: a per-line AppendAllText spent the critical

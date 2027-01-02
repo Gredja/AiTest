@@ -49,6 +49,15 @@ public class AssertHelperShaBudgetTests
     }
 
     [Test]
+    [Category("Regression")]
+    public void IsGitSha_BoundaryHexDigits_IsTrue()
+    {
+        var sha = "0123456789abcdef0123456789abcdef01234567";
+
+        sha.IsGitSha().Should().BeTrue();
+    }
+
+    [Test]
     [Category("Negative")]
     public void IsGitSha_SingleHexCharAmongNonHex_IsFalse()
     {

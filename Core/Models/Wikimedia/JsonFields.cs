@@ -27,9 +27,6 @@ public static class JsonFields
     public const string Property = "property";
     public const string SnakType = "snaktype";
     public const string Value = "value";
-    public const string LgName = "lgname";
-    public const string LgPassword = "lgpassword";
-    public const string LgToken = "lgtoken";
     public const string Language = "language";
 
     public const string ApNamespace = "apnamespace";
@@ -50,7 +47,6 @@ public static class JsonFields
     public const string LeLimit = "lelimit";
     public const string GsrSearch = "gsrsearch";
     public const string GsrLimit = "gsrlimit";
-    public const string EiTitle = "eititle";
     public const string PlLimit = "pllimit";
     public const string LlLimit = "lllimit";
     public const string CmTitle = "cmtitle";
@@ -59,12 +55,12 @@ public static class JsonFields
     public const string RvLimit = "rvlimit";
     public const string RvDir = "rvdir";
     public const string SrNamespace = "srnamespace";
-    public const string RvContinue = "rvcontinue";
 
     public const string Query = "query";
     public const string General = "general";
     public const string Sitename = "sitename";
     public const string Lang = "lang";
+    public const string Pageid = "pageid";
     public const string Pages = "pages";
     public const string Ns = "ns";
     public const string Missing = "missing";
@@ -87,7 +83,6 @@ public static class JsonFields
     public const string Labels = "labels";
     public const string Claims = "claims";
     public const string Edit = "edit";
-    public const string Captcha = "captcha";
     public const string Result = "result";
     public const string Reason = "reason";
 }

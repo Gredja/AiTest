@@ -44,7 +44,7 @@ public class GetAllPagesTests : WikipediaRequestHelper
 
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
         response.Data!.Query.AllPages.Should().OnlyContain(page =>
-            page.Pageid > 0 && page.Ns == 0 && !string.IsNullOrWhiteSpace(page.Title));
+            page.PageId > 0 && page.Namespace == 0 && !string.IsNullOrWhiteSpace(page.Title));
     }
 
     [Test]

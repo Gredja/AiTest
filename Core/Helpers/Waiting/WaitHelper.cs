@@ -11,7 +11,8 @@ public static class WaitHelper
         Func<Task<T>> action,
         Func<T, bool> condition,
         TimeSpan? timeout = null,
-        TimeSpan? interval = null)
+        TimeSpan? interval = null,
+        CancellationToken cancellationToken = default)
     {
         var effectiveTimeout = timeout ?? _defaultTimeout;
         var effectiveInterval = interval ?? _defaultInterval;
@@ -22,7 +23,7 @@ public static class WaitHelper
 
         while (true)
         {
-            lastValue = await action();
+            lastValue = await action().WaitAsync(cancellationToken);
             attempts++;
 
             if (condition(lastValue))
@@ -38,7 +39,7 @@ public static class WaitHelper
             var remaining = effectiveTimeout - stopwatch.Elapsed;
             var delay = remaining < effectiveInterval ? remaining : effectiveInterval;
 
-            await Task.Delay(delay);
+            await Task.Delay(delay, cancellationToken);
         }
     }
 

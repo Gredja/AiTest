@@ -41,11 +41,7 @@ internal static class ArtifactRetention
                 {
                     File.Delete(file);
                 }
-                catch (IOException exception)
-                {
-                    ActionLogger.Logger.Warning(exception, "Failed to delete old artifact {File}", file);
-                }
-                catch (UnauthorizedAccessException exception)
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                 {
                     ActionLogger.Logger.Warning(exception, "Failed to delete old artifact {File}", file);
                 }

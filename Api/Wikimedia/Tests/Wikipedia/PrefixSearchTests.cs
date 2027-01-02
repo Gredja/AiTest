@@ -60,7 +60,7 @@ public class PrefixSearchTests : WikipediaRequestHelper
             PrefixParams(PrefixSearchPrefix));
 
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
-        response.Data!.Query.PrefixSearch.Should().OnlyContain(result => result.Pageid > 0);
+        response.Data!.Query.PrefixSearch.Should().OnlyContain(result => result.PageId > 0);
     }
 
     [Test]

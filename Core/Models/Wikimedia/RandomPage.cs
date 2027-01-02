@@ -1,8 +1,13 @@
+using System.Text.Json.Serialization;
+
 namespace Core.Models.Wikimedia;
 
 public class RandomPage
 {
     public int Id { get; set; }
-    public int Ns { get; set; }
+
+    [JsonPropertyName(JsonFields.Ns)]
+    public int Namespace { get; set; }
+
     public string Title { get; set; }
 }

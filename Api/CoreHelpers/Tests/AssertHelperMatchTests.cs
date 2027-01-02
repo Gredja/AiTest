@@ -57,6 +57,18 @@ public class AssertHelperMatchTests
     }
 
     [Test]
+    [Category("Negative")]
+    public void ShouldMatchRequest_StringCaseDifference_Throws()
+    {
+        var request = new Request { Title = "Expected" };
+        var response = new Response { Title = "expected" };
+
+        var act = () => response.ShouldMatchRequest(request);
+
+        act.Should().Throw<AssertionException>();
+    }
+
+    [Test]
     [Category("Regression")]
     public void ShouldMatchRequest_EqualNestedPayload_DoesNotThrow()
     {
@@ -80,6 +92,45 @@ public class AssertHelperMatchTests
         act.Should().Throw<AssertionException>();
     }
 
+    [Test]
+    [Description("Scalar request values are compared with exact equality, not structural equivalence")]
+    [Category("Regression")]
+    public void ShouldMatchRequest_StringLikeResponseValue_UsesExactEquality()
+    {
+        var request = new ExactRequest { Code = "expected" };
+        var response = new ExactResponse { Code = new StringLikeValue() };
+
+        var act = () => response.ShouldMatchRequest(request);
+
+        act.Should().NotThrow();
+    }
+
+    [Test]
+    [Description("A null response fails the match before any field comparison")]
+    [Category("Negative")]
+    public void ShouldMatchRequest_NullResponse_Throws()
+    {
+        Response? response = null;
+        var request = new Request { Title = null, Id = null, Payload = null };
+
+        var act = () => response!.ShouldMatchRequest(request);
+
+        act.Should().Throw<AssertionException>();
+    }
+
+    [Test]
+    [Description("A null request fails the match before any field comparison")]
+    [Category("Negative")]
+    public void ShouldMatchRequest_NullRequest_Throws()
+    {
+        var response = new Response { Title = "title" };
+        Request? request = null;
+
+        var act = () => response.ShouldMatchRequest(request!);
+
+        act.Should().Throw<AssertionException>();
+    }
+
     private sealed class Request
     {
         public string? Title { get; set; }
@@ -98,5 +149,22 @@ public class AssertHelperMatchTests
     private sealed class Payload
     {
         public int Count { get; set; }
+    }
+
+    private sealed class ExactRequest
+    {
+        public string? Code { get; set; }
+    }
+
+    private sealed class ExactResponse
+    {
+        public StringLikeValue Code { get; set; } = new();
+    }
+
+    private sealed class StringLikeValue
+    {
+        public override bool Equals(object? obj) => obj is string;
+
+        public override int GetHashCode() => 0;
     }
 }

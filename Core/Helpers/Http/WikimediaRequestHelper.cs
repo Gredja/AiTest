@@ -11,7 +11,7 @@ public class WikimediaRequestHelper : RequestHelper
     // pace fixtures test-by-test; the 429 backoff below stays as the safety net
     private const int InterTestDelayMs = 2000;
 
-    private static readonly int[] RateLimitBackoffMs = [5000, 15000, 30000, 60000];
+    private static readonly int[] _rateLimitBackoffMs = [5000, 15000, 30000, 60000];
 
     // Test seam: offline Category=Core tests replace the delay with a no-op and record
     // the requested values (mutation-sensitive per Rules/test-practices.md)
@@ -27,12 +27,12 @@ public class WikimediaRequestHelper : RequestHelper
         for (var attempt = 0; ; attempt++)
         {
             var response = await base.Get<T>(endpoint, additionalParams);
-            if (!IsRateLimited(response) || attempt >= RateLimitBackoffMs.Length)
+            if (!IsRateLimited(response) || attempt >= _rateLimitBackoffMs.Length)
             {
                 return response;
             }
 
-            await WaitForDelayAsync(RateLimitBackoffMs[attempt]);
+            await WaitForDelayAsync(_rateLimitBackoffMs[attempt]);
         }
     }
 
@@ -43,12 +43,12 @@ public class WikimediaRequestHelper : RequestHelper
         for (var attempt = 0; ; attempt++)
         {
             var response = await ExecutePostForm<T>(endpoint, formFields);
-            if (!IsRateLimited(response) || attempt >= RateLimitBackoffMs.Length)
+            if (!IsRateLimited(response) || attempt >= _rateLimitBackoffMs.Length)
             {
                 return response;
             }
 
-            await WaitForDelayAsync(RateLimitBackoffMs[attempt]);
+            await WaitForDelayAsync(_rateLimitBackoffMs[attempt]);
         }
     }
 
@@ -61,12 +61,9 @@ public class WikimediaRequestHelper : RequestHelper
     {
         var request = new RestRequest(endpoint, Method.Post);
 
-        foreach (var field in formFields)
-        {
-            request.AddParameter(
-                field.Key,
-                Convert.ToString(field.Value, CultureInfo.InvariantCulture));
-        }
+        formFields.ForEach(field => request.AddParameter(
+            field.Key,
+            Convert.ToString(field.Value, CultureInfo.InvariantCulture)));
 
         return await Client.ExecuteAsync<T>(request);
     }

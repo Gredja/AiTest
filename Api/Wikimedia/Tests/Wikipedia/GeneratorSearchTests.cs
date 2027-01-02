@@ -51,6 +51,6 @@ public class GeneratorSearchTests : WikipediaRequestHelper
 
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
         response.Data!.Query.Pages.Values.Should().OnlyContain(page =>
-            page.Pageid > 0 && page.Index > 0);
+            page.PageId > 0 && page.Index > 0);
     }
 }

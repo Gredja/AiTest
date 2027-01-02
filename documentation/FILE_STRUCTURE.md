@@ -178,6 +178,7 @@ Core/
 │   │   ├── ErrorMessageModelResponse.cs
 │   │   ├── IdModel.cs
 │   │   ├── JsonFields.cs
+│   │   ├── PageSummaryModel.cs
 │   │   ├── ShaModel.cs
 │   │   └── UserOwnedModel.cs
 │   ├── JsonPlaceholder/
@@ -261,11 +262,16 @@ Api/
 ├── AllureGlobalSetup.cs
 ├── AssemblyInfo.cs               # [assembly: Parallelizable(Fixtures)] — parallelism knob lives in .runsettings
 ├── CoreHelpers/
-│   └── Tests/                     # AssertHelper unit tests (offline, no live API, Category=Core)
+│   └── Tests/                     # offline unit tests (no live API, Category=Core)
 │       ├── AssertHelperErrorTests.cs
 │       ├── AssertHelperFieldsTests.cs
 │       ├── AssertHelperMatchTests.cs
-│       └── AssertHelperShaBudgetTests.cs
+│       ├── AssertHelperShaBudgetTests.cs
+│       ├── GitHubCleanupHelperTests.cs
+│       ├── GitHubParamHelperTests.cs
+│       ├── GitHubTestBaseTests.cs
+│       ├── RequestHelperTests.cs
+│       └── WaitHelperTests.cs
 ├── JsonPlaceholder/
 │   ├── Helpers/
 │   │   ├── Data/

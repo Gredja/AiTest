@@ -16,7 +16,7 @@ public abstract class GitHubTestBase : GitHubRequestHelper
     protected const int SmallPageSize = 2;
     // Deliberately invalid credential for auth-negative tests — never a real secret
     protected const string InvalidToken = "invalid-token-sentinel";
-    protected const string InvalidAuthorization = $"Bearer {InvalidToken}";
+    protected const string InvalidAuthorization = $"{AuthorizationScheme} {InvalidToken}";
 
     protected static readonly string TestUsername = TestConfig.GitHubTestUsername;
 

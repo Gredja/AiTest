@@ -53,6 +53,6 @@ public class RandomTests : WikipediaRequestHelper
         var response = await Get<RandomModelResponse>(WikimediaEndpoints.Api, RandomParams());
 
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
-        response.Data!.Query.Random.Should().OnlyContain(page => page.Ns == 0 && page.Id > 0);
+        response.Data!.Query.Random.Should().OnlyContain(page => page.Namespace == 0 && page.Id > 0);
     }
 }

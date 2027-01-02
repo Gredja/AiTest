@@ -31,12 +31,12 @@ public static class TestRunWorkspace
         var workspace = Resolve();
         var marker = Path.Combine(workspace, MarkerFileName);
 
-        if (!TryOwnRun(marker))
+        if (!TryOwnRun(marker, out var runStart))
         {
             return;
         }
 
-        CleanupPreviousRunLogs(workspace, File.GetLastWriteTimeUtc(marker));
+        CleanupPreviousRunLogs(workspace, runStart);
         CleanupArtifactSubdirectories(workspace);
     }
 
@@ -60,11 +60,7 @@ public static class TestRunWorkspace
                 {
                     File.Delete(file);
                 }
-                catch (IOException exception)
-                {
-                    ActionLogger.Logger.Warning(exception, "Failed to delete old workspace artifact {File}", file);
-                }
-                catch (UnauthorizedAccessException exception)
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                 {
                     ActionLogger.Logger.Warning(exception, "Failed to delete old workspace artifact {File}", file);
                 }
@@ -72,28 +68,27 @@ public static class TestRunWorkspace
         }
     }
 
-    private static bool TryOwnRun(string marker)
+    private static bool TryOwnRun(string marker, out DateTime runStart)
     {
         lock (_ownSync)
         {
             if (_runLock is not null)
             {
+                runStart = default;
                 return false;
             }
 
             try
             {
                 _runLock = new FileStream(marker, FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read);
-                File.SetLastWriteTimeUtc(marker, DateTime.UtcNow);
+                runStart = DateTime.UtcNow;
+                File.SetLastWriteTimeUtc(marker, runStart);
 
                 return true;
             }
-            catch (IOException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                return false;
-            }
-            catch (UnauthorizedAccessException)
-            {
+                runStart = default;
                 return false;
             }
         }
@@ -114,11 +109,7 @@ public static class TestRunWorkspace
                 {
                     File.Delete(file);
                 }
-                catch (IOException exception)
-                {
-                    ActionLogger.Logger.Warning(exception, "Failed to delete previous-run log {File}", file);
-                }
-                catch (UnauthorizedAccessException exception)
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                 {
                     ActionLogger.Logger.Warning(exception, "Failed to delete previous-run log {File}", file);
                 }

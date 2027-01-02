@@ -62,6 +62,6 @@ public class CategoryMembersTests : WikipediaRequestHelper
 
         response.ShouldHaveStatusCode(HttpStatusCode.OK);
         response.Data!.Query.CategoryMembers.Should().OnlyContain(member =>
-            member.Pageid > 0 && !string.IsNullOrWhiteSpace(member.Title));
+            member.PageId > 0 && !string.IsNullOrWhiteSpace(member.Title));
     }
 }

@@ -27,8 +27,8 @@ internal sealed class ActionLogHandler : DelegatingHandler
             CredentialRedactor.Redact(request.RequestUri?.ToString() ?? string.Empty),
             (int)response.StatusCode,
             (int)stopwatch.Elapsed.TotalMilliseconds,
-            Escape(CredentialRedactor.Redact(requestBody)),
-            Escape(CredentialRedactor.Redact(responseBody)));
+            Escape(CredentialRedactor.Redact(CredentialRedactor.RedactPii(requestBody))),
+            Escape(CredentialRedactor.Redact(CredentialRedactor.RedactPii(responseBody))));
 
         return response;
     }

@@ -287,6 +287,7 @@ All facts `(verified 2026-12-31)` unless noted.
 - No `Authorization` headers — session-cookie auth for wiki, WebAuthn-protected flow for wikidata login (verified)
 - Rate limits: WMF returns HTTP 429 under request bursts (observed from this environment during probe,2026-12-31); login throttle 5 min (section 5); anon edit throttle 600 s per location (section 11)
 - Tokens: `meta=tokens&type=login|csrf`; anon csrf = `+\`; tokens are session-bound, must travel in POST body (verified)
+- Intentionally unmodeled payloads (sanctioned `object` typing): `query.usercontribs` entries (probe returned `[]` only — §21), `entities.{id}.claims` values and `wbgetclaims` claims (probe returned `{}` — §25) — the models keep `List<object>` / `Dictionary<string, object>` until a probe documents the entry shape (audit fix plan row 210)
 
 ---
 

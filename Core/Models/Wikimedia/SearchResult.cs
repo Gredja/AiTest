@@ -1,8 +1,7 @@
+using Core.Models.Generic;
+
 namespace Core.Models.Wikimedia;
 
-public class SearchResult
+public class SearchResult : PageSummaryModel
 {
-    public int PageId { get; set; }
-    public int Ns { get; set; }
-    public string Title { get; set; }
 }

@@ -8,7 +8,7 @@ namespace Core.Helpers;
 public class RequestHelper
 {
     protected const string AuthorizationHeader = "Authorization";
-    private const string AuthorizationScheme = "Bearer";
+    protected const string AuthorizationScheme = "Bearer";
 
     private const string ContentTypeHeader = "Content-Type";
     private const string JsonMediaType = "application/json;charset=utf-8";
@@ -124,8 +124,13 @@ public class RequestHelper
 
     private void AddGitHubAuth(RestRequest request)
     {
+        if (!ReferenceEquals(Client, _gitHubClient))
+        {
+            return;
+        }
+
         var token = GitHubAuthToken;
-        if (!ReferenceEquals(Client, _gitHubClient) || string.IsNullOrEmpty(token))
+        if (string.IsNullOrEmpty(token))
         {
             return;
         }
